@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>入力のしくみ | Circuit Builder</title>
+  <link rel="stylesheet" href="lesson.css" />
+  <header>
+    <a href="./">‹ 作業台</a><strong>入力のしくみ</strong
+    ><small>汎用模型 · 3.3 V</small><a href="cartridge.html">カセット ›</a>
+    <a href="handheld.html">本体 ›</a>
+    <a href="systems.html">機種比較 ›</a>
+  </header>
+  <main>
+    <article>
+      <div class="bar">
+        <b>01　分解して観察</b><button id="home">視点を戻す</button>
+      </div>
+      <div id="view"></div>
+      <label class="bar"
+        >組立<input
+          id="spread"
+          type="range"
+          min="0"
+          max="100"
+          value="70"
+          aria-label="分解の程度"
+        />分解</label
+      >
+      <small>ドラッグで回転 · ピンチで拡大 · 部品をタップ</small>
+      <p id="detail"></p>
+    </article>
+    <aside>
+      <b>02　入力を試す</b>
+      <section>
+        <div id="keys"></div>
+        <div
+          id="stick"
+          tabindex="0"
+          role="group"
+          aria-label="スティック。矢印キーで移動、Enterで中央"
+        >
+          <span></span>
+        </div>
+      </section>
+      <small>キーをタップして押下・解除。右の円をドラッグ。</small>
+      <output id="signal" aria-live="polite"></output>
+      <div id="matrix"></div>
+      <p>
+        行 R1・R2 を交互に 0 V にします。接点が閉じると、抵抗で 3.3 V に保った列
+        C の電圧が 0 V に下がり、マイコンが行と列からキーを判定します。
+      </p>
+      <hr />
+      <h2>スティック → 電圧 → 数値</h2>
+      <output id="analog"></output>
+      <p>
+        右・上で各軸の電圧が上昇。マイコンの ADC が 0〜3.3 V を 0〜255
+        に変換します。
+      </p>
+      <button id="reset">入力をリセット</button>
+    </aside>
+  </main>
+  <small
+    >単一キーの仮想回路。特定機種の内部構造や配線を示すものではありません。</small
+  >
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="controller.js"></script>
+</html>

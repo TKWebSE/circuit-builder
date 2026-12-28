@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>カセットのしくみ | Circuit Builder</title>
+  <link rel="stylesheet" href="lesson.css" />
+  <header>
+    <a href="controller.html">‹ コントローラー</a
+    ><strong>カセットのしくみ</strong><small>架空のデータ</small>
+    <a href="handheld.html">本体 ›</a>
+    <a href="systems.html">機種比較 ›</a>
+  </header>
+  <main>
+    <article>
+      <div class="bar">
+        <b>01　分解して観察</b><button id="home">視点を戻す</button>
+      </div>
+      <div id="view"></div>
+      <label class="bar"
+        >組立<input
+          id="spread"
+          type="range"
+          min="0"
+          max="100"
+          value="70"
+          aria-label="分解の程度"
+        />分解</label
+      >
+      <small>ドラッグで回転 · ピンチで拡大 · 部品をタップ</small>
+      <p id="detail"></p>
+    </article>
+    <aside>
+      <b>02　カセットの違い</b>
+      <p>
+        <select id="type" aria-label="構成">
+          <option value="0">ROM のみ</option>
+          <option value="1">バンク制御付き</option>
+          <option value="2" selected>バンク制御＋セーブ RAM・電池</option>
+        </select>
+      </p>
+      <hr />
+      <h2>読み出す場所を選択</h2>
+      <section>
+        <label
+          >番地
+          <select id="addr">
+            <option>0</option>
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+          </select></label
+        >
+        <label
+          >バンク
+          <select id="bank">
+            <option>0</option>
+            <option>1</option>
+          </select></label
+        >
+      </section>
+      <output id="route" aria-live="polite"></output>
+      <p>
+        同じ番地でバンクを切り替えてみよう。別の領域にある値を読み出せます。
+      </p>
+      <div id="savePanel">
+        <hr />
+        <h2>セーブを体験</h2>
+        <label
+          >星の数
+          <select id="value">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+          </select></label
+        >
+        <button id="save">記録</button> <button id="load">読込</button>
+        <p>
+          記録してから星の数を変えて読込。保存先はこのページ内の仮想 RAM
+          で、再読み込みすると消えます。
+        </p>
+      </div>
+    </aside>
+  </main>
+  <small
+    >携帯ゲーム機のカセットを題材にした概略模型。構成は種類により異なり、特定製品の実装・寸法・端子配置を示しません。</small
+  >
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="cartridge.js"></script>
+</html>
