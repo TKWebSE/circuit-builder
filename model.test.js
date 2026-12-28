@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { solve, sample, part, validate, types, pinIndex, connectedNets } from "./model.js";
+
+test("independent islands cannot light spare LEDs or block the loop",()=>{
+ for(const kind of types){
+   const d=sample();
+   d.parts.unshift(part(kind,0));
+   const state=solve(d);
+   assert.equal(state.ledId,d.parts[4].id);
+   assert.match(state.message,/14.9/);
+ }
+ const d=sample();
+ d.parts.push(part('led',0),part('resistor',1));
+ d.wires.push([0,2],[1,3]);
+ assert.equal(solve(d).ledId,d.parts[3].id);
+ d.wires.push([0,8]);
+ assert.equal(solve(d).lit,false);
+});
+test("open, reverse, short, observation and overload",()=>{
+ const d=sample(),[,sw,r,led]=d.parts;
+ sw.on=false;assert.match(solve(d).message,/開回路/);
+ sw.on=true;led.turn=2;assert.equal(pinIndex(led,0),1);assert.equal(solve(d).fault,led.id);
+ led.turn=0;r.ohms=330;
+ assert.equal(solve(d).lit,true);assert.equal(solve(d).fault,led.id);assert.match(solve(d).message,/21.2/);
+ d.wires.push([8,9]);assert.equal(solve(d).fault,d.parts[0].id);
+ d.wires.pop();d.parts.push(part("jack",0));d.wires.push([0,8]);assert.match(solve(d).message,/観察/);
+});
+test("v2 JSON, v1 migration and invalid sockets",()=>{
+ const d=sample();assert.deepEqual(validate(JSON.parse(JSON.stringify(d))),d);
+ d.version=1;d.parts[3].turn=1;assert.equal(validate(d).parts[3].turn,0);
+ d.wires.push([0,24]);assert.throws(()=>validate(d));
+ assert.deepEqual(connectedNets(5,[[0,3]]),[3,1,2,3,4]);
+});
