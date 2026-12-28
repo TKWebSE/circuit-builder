@@ -78,8 +78,8 @@ export function validate(data) {
 export function pinIndex(p, side) {
   return p.turn === 2 ? 1 - side : side;
 }
-export function solve({ parts, wires }) {
-  const nets = Array.from({ length: 24 }, (_, i) => i);
+export function connectedNets(count, wires) {
+  const nets = Array.from({ length: count }, (_, i) => i);
   function join(a, b) {
     const from = nets[a];
     nets.forEach((v, i) => {
@@ -87,9 +87,16 @@ export function solve({ parts, wires }) {
     });
   }
   wires.forEach(([a, b]) => join(a, b));
+  return nets;
+}
+export function solve({ parts, wires }) {
+  const closed = parts
+    .filter((p) => p.kind === "switch" && p.on)
+    .map((p) => [p.slot * 2, p.slot * 2 + 1]);
+  const nets = connectedNets(24, [...wires, ...closed]);
   const pins = (p) =>
     [0, 1].map((side) => nets[p.slot * 2 + pinIndex(p, side)]);
-  for (const p of parts) if (p.kind === "switch" && p.on) join(...pins(p));
+
   const result = (message, lit = false) => ({ message, lit, nets });
   const batteries = parts.filter((p) => p.kind === "battery");
   if (
