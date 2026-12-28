@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>初代携帯ゲーム機 | Circuit Builder</title>
+  <link rel="stylesheet" href="lesson.css" />
+  <header>
+    <a href="controller.html">‹ 入力教材</a><strong>初代携帯ゲーム機</strong
+    ><small>教育用概略図</small><a href="cartridge.html">カセット ›</a>
+  </header>
+  <main>
+    <article>
+      <div class="bar">
+        <b>01　分解して観察</b><button id="home">視点を戻す</button>
+      </div>
+      <div id="view"></div>
+      <label class="bar"
+        >組立<input
+          id="spread"
+          type="range"
+          min="0"
+          max="100"
+          value="70"
+          aria-label="分解の程度"
+        />分解</label
+      >
+      <small>ドラッグで回転 · ピンチで拡大 · 部品をタップ</small>
+      <p id="detail"></p>
+    </article>
+    <aside>
+      <b>02　信号を追う</b>
+      <p>
+        初代 Game Boy を題材にした概略模型です。下の操作で光る経路を比べよう。
+      </p>
+      <div class="bar">
+        <button id="left">← 左</button><button id="right">右 →</button
+        ><button id="sound">音の信号</button>
+      </div>
+      <section>
+        <button id="read">カセット読出</button
+        ><button id="power">電源 ON</button>
+      </section>
+      <output id="route" aria-live="polite"></output>
+      <p id="explain"></p>
+      <hr />
+      <h2>部品を調べる</h2>
+      <select id="parts" aria-label="部品を選択"></select>
+      <p id="role"></p>
+      <small
+        >光る線は情報や電力の経路を表します。実機の配線、部品配置、寸法とは異なります。音の出力は図示のみです。</small
+      >
+    </aside>
+  </main>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="handheld.js"></script>
+</html>

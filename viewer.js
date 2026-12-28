@@ -2,7 +2,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 export const $ = (id) => document.getElementById(id);
-export function viewer() {
+export function viewer(frameWidth = 12) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-6, 6, 5, -5, 0.1, 100);
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -31,7 +31,7 @@ export function viewer() {
   new ResizeObserver(() => {
     const w = view.clientWidth,
       h = view.clientHeight,
-      u = Math.min(w / 12, h / 9);
+      u = Math.min(w / frameWidth, h / 9);
     renderer.setSize(w, h, false);
     Object.assign(camera, {
       left: -w / u / 2,
