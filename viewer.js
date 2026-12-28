@@ -85,5 +85,5 @@ export function viewer(frameWidth = 12) {
       .find((h) => h.object.userData.info);
     if (hit) $("detail").textContent = hit.object.userData.info;
   });
-  return { box, disc, draw };
+  return { box, disc, draw, scene };
 }

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>観察用カタログ | Circuit Builder</title>
+<link rel="stylesheet" href="lesson.css">
+<style>
+article,aside{min-width:0;overflow-wrap:anywhere}
+input[type=search]{padding:12px;border:1px solid #549587;background:#102537;color:white;border-radius:12px;font-size:16px}
+#view{min-height:220px;height:32vh;flex:none}
+#view[hidden]{display:none}
+#match{width:100%}
+details{margin:12px 0}
+summary{padding:8px;cursor:pointer;color:#70ead6}
+#list{margin:12px 0}
+#list button{display:block;width:100%;text-align:left;margin:4px 0;padding:8px}
+</style>
+<header><a href="./">‹ 作業台</a><strong>観察用カタログ</strong><small>非公式・未実測 · 回路計算なし</small></header>
+<p class="bar"><input id="query" type="search" placeholder="名称・型番・秋月コード" aria-label="検索"><select id="category" aria-label="分類"><option value="">全分類</option></select>
+<label><input id="only" type="checkbox"> 3Dあり</label><output id="count"></output></p>
+<main>
+<article>
+<div class="bar"><b id="title"></b><button id="home">視点を戻す</button></div>
+<div id="view"></div>
+<output id="status" aria-live="polite"></output>
+<p id="detail"></p>
+<div id="data"></div>
+<small><a id="source">電子部品 3Dライブラリ / sin1's studio</a> · <a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a><br>台帳を抜粋・再構成。STLから単色GLBへ変換。等級は寸法の根拠で、電気特性や安全性を保証しません。</small>
+</article>
+<aside><h2>検索結果</h2><div class="bar"><button id="prev">前へ</button><span id="page"></span><button id="next">次へ</button></div><div id="list"></div></aside>
+</main>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="catalog.js"></script></html>
