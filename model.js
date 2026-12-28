@@ -9,13 +9,20 @@ export const types = [
   "jack",
 ];
 export function part(kind, slot) {
-  return { kind, slot, turn: 0, on: true, ohms: 470, id: crypto.randomUUID() };
+  return {
+    kind,
+    slot,
+    turn: 0,
+    on: true,
+    ohms: 470,
+    id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+  };
 }
 // Two vertical sockets share a strip. Each placed module plugs into two strips.
 // Pin identities follow the module, while jumpers stay on the board.
 export function sample() {
   return {
-    version: 1,
+    version: 2,
     parts: [
       part("battery", 4),
       part("switch", 5),
@@ -34,7 +41,7 @@ export function validate(data) {
   const integer = (n, max) => Number.isInteger(n) && n >= 0 && n < max;
   const { parts, wires } = data;
   if (
-    data.version !== 1 ||
+    ![1, 2].includes(data.version) ||
     !Array.isArray(parts) ||
     !Array.isArray(wires) ||
     parts.length > 12 ||
@@ -48,6 +55,7 @@ export function validate(data) {
         p.id.length > 0 &&
         integer(p.slot, 12) &&
         integer(p.turn, 4) &&
+        (data.version === 1 || p.turn % 2 === 0) &&
         typeof p.on === "boolean" &&
         [100, 330, 470, 1000].includes(p.ohms),
     ) ||
@@ -60,7 +68,15 @@ export function validate(data) {
     )
   )
     throw Error("JSON の形式を確認してください");
+  // v1 turns were cosmetic. Preserve the original electrical polarity.
+  if (data.version === 1) {
+    data.parts.forEach((p) => (p.turn = 0));
+    data.version = 2;
+  }
   return data;
+}
+export function pinIndex(p, side) {
+  return p.turn === 2 ? 1 - side : side;
 }
 export function solve({ parts, wires }) {
   const nets = Array.from({ length: 24 }, (_, i) => i);
@@ -71,7 +87,8 @@ export function solve({ parts, wires }) {
     });
   }
   wires.forEach(([a, b]) => join(a, b));
-  const pins = (p) => [nets[p.slot * 2], nets[p.slot * 2 + 1]];
+  const pins = (p) =>
+    [0, 1].map((side) => nets[p.slot * 2 + pinIndex(p, side)]);
   for (const p of parts) if (p.kind === "switch" && p.on) join(...pins(p));
   const result = (message, lit = false) => ({ message, lit, nets });
   const batteries = parts.filter((p) => p.kind === "battery");

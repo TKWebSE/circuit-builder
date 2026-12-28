@@ -1,7 +1,7 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { types, part, sample, solve, validate } from "./model.js";
+import { pinIndex, types, part, sample, solve, validate } from "./model.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -102,7 +102,9 @@ let data = sample(),
   internal = false;
 const past = [],
   future = [];
+let selectedWire = null;
 function reset() {
+  selectedWire = null;
   selected = null;
   pending = null;
   placing = null;
@@ -132,7 +134,7 @@ $("#demo").onclick = () =>
   });
 $("#clear").onclick = () =>
   change(() => {
-    data = { version: 1, parts: [], wires: [] };
+    data = { version: 2, parts: [], wires: [] };
   });
 $("#net").onclick = () => {
   internal = !internal;
@@ -160,7 +162,11 @@ const center = (i) =>
   new T.Vector3(((i % 4) - 1.5) * 4, 0, (Math.floor(i / 4) - 1) * 3.6);
 const socket = (n) =>
   center(n >> 1).add(new T.Vector3(n % 2 ? 1 : -1, 0.1, 1.27));
-const palette = [0xee5959, 0x009f98, 0xe48316, 0x3855b8, 0x953ec1];
+// Spread neighboring net IDs around the hue circle. Numbers disambiguate close hues.
+const palette = Array.from({ length: 24 }, (_, i) =>
+  new T.Color().setHSL((i * 137.508) / 360, 0.82, 0.32, T.SRGBColorSpace),
+);
+
 let disposables = [];
 function mesh(geometry, color, pos, action) {
   const material = new T.MeshStandardMaterial({ color });
@@ -178,7 +184,7 @@ function label(str, pos) {
   const c = document.createElement("canvas");
   c.width = c.height = 96;
   const ctx = c.getContext("2d");
-  ctx.font = "bold 72px sans-serif";
+  ctx.font = str.length > 1 ? "bold 60px sans-serif" : "bold 72px sans-serif";
   ctx.fillStyle = "#11243e";
   ctx.textAlign = "center";
   ctx.fillText(str, 48, 73);
@@ -244,7 +250,12 @@ function draw() {
     for (let side = 0; side < 2; side++) {
       const n = 2 * slot + side,
         v = socket(n);
-      const color = palette[nets[n] % palette.length];
+      const color = palette[nets[n]];
+      if (internal)
+        label(
+          String(nets[n] + 1),
+          v.clone().add(new T.Vector3(side ? -0.55 : 0.55, 0.18, -0.26)),
+        );
       if (internal)
         box(
           0.56,
@@ -257,14 +268,16 @@ function draw() {
       for (const offset of [0, -0.62]) {
         mesh(
           new T.CylinderGeometry(0.245, 0.245, 0.09, 24),
-          pending !== null && nets[pending] === nets[n] ? 0xffac23 : 0x152842,
+          pending !== null && nets[pending] === nets[n] ? 0xffac23 : color,
           v.clone().add(new T.Vector3(0, 0, offset)),
           () => connect(n),
-        );
+        ).userData.socket = true;
       }
       if (p)
         label(
-          (p.kind === "battery" ? "+−" : p.kind === "led" ? "AK" : "12")[side],
+          (p.kind === "battery" ? "+−" : p.kind === "led" ? "AK" : "12")[
+            pinIndex(p, side)
+          ],
           v.clone().add(new T.Vector3(side ? 0.53 : -0.53, 0.18, -0.26)),
         );
     }
@@ -275,13 +288,17 @@ function draw() {
     mid.y = 1.2 + a.distanceTo(b) * 0.32;
     const path = new T.QuadraticBezierCurve3(a, mid, b);
     mesh(
-      new T.TubeGeometry(path, 36, 0.09, 10),
-      palette[i % 5],
+      new T.TubeGeometry(path, 36, selectedWire === i ? 0.16 : 0.11, 10),
+      palette[nets[wire[0]]],
       new T.Vector3(),
-      () => change(() => data.wires.splice(i, 1)),
+      () => {
+        reset();
+        selectedWire = i;
+        draw();
+      },
     );
   });
-  inspector();
+  inspector(nets);
   render();
 }
 function choose(slot, p) {
@@ -322,10 +339,28 @@ function connect(n) {
     draw();
   }
 }
-function inspector() {
+function inspector(nets) {
   const panel = $("section"),
     p = selected;
   panel.replaceChildren();
+  if (selectedWire !== null) {
+    const index = selectedWire;
+    const wire = data.wires[index];
+    panel.append(
+      "ネット " +
+        (nets[wire[0]] + 1) +
+        " · " +
+        wire.map((n) => 1 + (n >> 1) + (n % 2 ? "右" : "左")).join(" ↔ "),
+    );
+    button(panel, "配線を削除", () =>
+      change(() => data.wires.splice(index, 1)),
+    );
+    button(panel, "取消", () => {
+      reset();
+      draw();
+    });
+    return;
+  }
   if (placing || moving || pending !== null) {
     if (placing) panel.append(notes[types.indexOf(placing)]);
     button(panel, "取消", () => {
@@ -363,7 +398,7 @@ function inspector() {
     moving = true;
     draw();
   });
-  button(panel, "↻ 90°", () => edit(() => (p.turn = (p.turn + 1) % 4)));
+  button(panel, "↻ 180°", () => edit(() => (p.turn = (p.turn + 2) % 4)));
   button(panel, "削除", () =>
     change(() => data.parts.splice(data.parts.indexOf(p), 1)),
   );
@@ -386,7 +421,11 @@ canvas.addEventListener("pointerup", (e) => {
     },
     camera,
   );
-  for (const hit of ray.intersectObjects(layer.children)) {
+  const hits = ray.intersectObjects(layer.children);
+  // A jumper arch can obscure the second hole on a small screen.
+  const hole = hits.find((hit) => hit.object.userData.socket);
+  if (hole) return hole.object.userData.action();
+  for (const hit of hits) {
     for (let obj = hit.object; obj; obj = obj.parent)
       if (obj.userData.action) return obj.userData.action();
   }
