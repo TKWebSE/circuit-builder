@@ -180,7 +180,7 @@ function mesh(geometry, color, pos, action) {
 function box(x, y, z, color, pos, action) {
   return mesh(new T.BoxGeometry(x, y, z), color, pos, action);
 }
-function label(str, pos) {
+function label(str, pos, action) {
   const c = document.createElement("canvas");
   c.width = c.height = 96;
   const ctx = c.getContext("2d");
@@ -193,6 +193,7 @@ function label(str, pos) {
   const obj = new T.Sprite(material);
   obj.scale.setScalar(0.64);
   obj.position.copy(pos);
+  obj.userData.action=action;
   layer.add(obj);
   disposables.push(map, material);
 }
@@ -200,8 +201,9 @@ function draw() {
   layer.clear();
   disposables.forEach((d) => d.dispose());
   disposables = [];
-  const { lit, message, nets } = solve(data);
-  $("output").textContent = message;
+  const { ledId, fault, message, nets } = solve(data);
+  $("output").textContent = (fault ? "⚠ " : "") + message;
+  $("output").classList.toggle("fault", Boolean(fault));
   $("#undo").disabled = !past.length;
   $("#redo").disabled = !future.length;
   $("#net").classList.toggle("active", internal);
@@ -223,7 +225,7 @@ function draw() {
       3.91,
       0.2,
       3.51,
-      p && selected === p ? 0x81edda : 0xe0e9f1,
+      p && fault === p.id ? 0xff756f : p && selected === p ? 0x81edda : 0xe0e9f1,
       pos.clone().setY(-0.1),
       action,
     );
@@ -234,7 +236,7 @@ function draw() {
       model.rotation.y = (p.turn * Math.PI) / 2;
       model.userData.action = action;
       layer.add(model);
-      if (lit && p.kind === "led") {
+      if (p.id === ledId) {
         const glow = mesh(
           new T.SphereGeometry(0.57, 24, 16),
           0x44ff55,
@@ -279,6 +281,7 @@ function draw() {
             pinIndex(p, side)
           ],
           v.clone().add(new T.Vector3(side ? 0.53 : -0.53, 0.18, -0.26)),
+          () => connect(n),
         );
     }
   }
@@ -296,7 +299,7 @@ function draw() {
         selectedWire = i;
         draw();
       },
-    );
+    ).userData.wire=true;
   });
   inspector(nets);
   render();
@@ -343,6 +346,14 @@ function inspector(nets) {
   const panel = $("section"),
     p = selected;
   panel.replaceChildren();
+  function sockets(slot, parent=panel){
+    const item=data.parts.find(p=>p.slot===slot);
+    const labels=item?.kind==="led"?"AK":item?.kind==="battery"?"+−":"12";
+    for(let side=0;side<2;side++){
+      const n=slot*2+side;
+      button(parent,(side?"右 ":"左 ")+labels[item?pinIndex(item,side):side],()=>connect(n));
+    }
+  }
   if (selectedWire !== null) {
     const index = selectedWire;
     const wire = data.wires[index];
@@ -362,6 +373,18 @@ function inspector(nets) {
     return;
   }
   if (placing || moving || pending !== null) {
+    if (pending!==null) {
+      const dest=document.createElement("select");
+      dest.setAttribute("aria-label","接続先の枠");
+      for(let i=0;i<12;i++){
+        const item=data.parts.find(p=>p.slot===i);
+        dest.add(new Option((i+1)+" "+(item?names[types.indexOf(item.kind)]:"空き"),i));
+      }
+      dest.value=String(pending>>1);
+      const targets=document.createElement("span");
+      dest.onchange=()=>{targets.replaceChildren();sockets(Number(dest.value),targets)};
+      panel.append(dest,targets);dest.onchange();
+    }
     if (placing) panel.append(notes[types.indexOf(placing)]);
     button(panel, "取消", () => {
       reset();
@@ -375,6 +398,7 @@ function inspector(nets) {
   }
   const i = types.indexOf(p.kind);
   panel.append(names[i] + " · " + notes[i]);
+  sockets(p.slot);
   const edit = (fn) =>
     change(() => {
       fn();
@@ -422,13 +446,17 @@ canvas.addEventListener("pointerup", (e) => {
     camera,
   );
   const hits = ray.intersectObjects(layer.children);
-  // A jumper arch can obscure the second hole on a small screen.
-  const hole = hits.find((hit) => hit.object.userData.socket);
-  if (hole) return hole.object.userData.action();
+  // Only skip an arch while wiring. Stop at the first opaque part or board.
+  let wire;
   for (const hit of hits) {
-    for (let obj = hit.object; obj; obj = obj.parent)
-      if (obj.userData.action) return obj.userData.action();
+    let obj=hit.object;
+    while(obj && !obj.userData.action) obj=obj.parent;
+    if(!obj)continue;
+    if(obj.userData.wire && pending!==null){wire??=obj;continue}
+    if(wire && !obj.userData.socket)return wire.userData.action();
+    return obj.userData.action();
   }
+  if(wire)return wire.userData.action();
   reset();
   draw();
 });
@@ -494,3 +522,11 @@ try {
     localStorage.setItem("guided", "1");
   }
 } catch {}
+
+const book=$("#book");
+$("#library").onclick=()=>book.showModal();
+types.forEach((kind,i)=>{
+ const row=document.createElement("p");
+ row.textContent=symbols[i]+" "+names[i]+" ｜ "+notes[i]+(i>3?"（観察用）":"");
+ book.append(row);
+});

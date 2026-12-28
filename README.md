@@ -2,6 +2,7 @@
 
 **電子部品を立体的に理解し、回路を組み立てながら学ぶ電子工作・電気回路学習アプリ。**
 
+[図鑑・仮想端子・警告の確認方法と合成試験](review.md)
 > 基礎 MVP。下記要件には今後の計画も含みます。
 
 Node.js・npm と Python 3 を用意し、初回に `npm ci`、起動時に `npm start` を実行。http://127.0.0.1:8000 を WebGL 2 対応ブラウザで開き、？から操作を確認できます。スマホでは同じ静的ファイル（node_modules/three を含む）を端末内の localhost で配信してください。実行中の外部通信は不要です。Three.js は MIT（node_modules/three/LICENSE）。
