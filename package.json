@@ -2,6 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:ci": "node --test --test-reporter=tap",
     "mobile": "python3 tools/mobile.py",
     "prestart": "npm run mobile",
     "test": "node --test",

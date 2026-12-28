@@ -32,3 +32,28 @@ test("v2 JSON, v1 migration and invalid sockets",()=>{
  d.wires.push([0,24]);assert.throws(()=>validate(d));
  assert.deepEqual(connectedNets(5,[[0,3]]),[3,1,2,3,4]);
 });
+
+import { definitions, lessonStep } from "./model.js";
+test("diagram terminals and guided current", () => {
+  for (const info of Object.values(definitions)) {
+    assert.equal(info.pins.length, 2);
+    assert.ok(info.symbol.startsWith("M"));
+  }
+  for (let i=0; i<4; i++) assert.match(solve(lessonStep(i)).message,/開回路/);
+  const d = lessonStep(4);
+  assert.deepEqual(solve(d).directions, [1,1,1,1]);
+  d.wires[2].reverse();
+  assert.deepEqual(solve(d).directions, [1,1,-1,1]);
+  d.wires.push([8,10]);
+  assert.deepEqual(solve(d).directions, [0,1,-1,1,0]);
+  assert.equal(solve(lessonStep(5)).lit, false);
+  assert.ok(solve(lessonStep(6)).current > 20);
+});
+test("floating loads draw no current", () => {
+  const d = sample();
+  d.parts.unshift(part("resistor", 0),part("led", 1));
+  d.wires.push([8,0],[1,3]);
+  assert.equal(solve(d).current,7000/470);
+  assert.equal(solve(d).ledId,d.parts.at(-1).id);
+  assert.deepEqual(solve(d).directions,[1,1,1,1,0,0]);
+});

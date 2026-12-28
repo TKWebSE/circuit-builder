@@ -147,6 +147,16 @@
     #book summary{min-height:40px;cursor:pointer}
     #book a{display:inline-block;padding:10px 0}
     #book small{display:block}
+    nav button{flex:none}
+    #lesson:not([hidden]){display:flex;gap:4px;padding:6px;align-items:center;background:#173653}
+    #instruction{flex:1;line-height:1.5}
+    #book figure{margin:0;align-self:start}
+    #book svg{display:block;width:90px;height:50px;color:#73efdb}
+    #book figcaption{font-size:12px;text-align:center}
+    #book h4{font-size:16px}
+    #book article{overflow-wrap:anywhere}
+    body.training nav, body.training section, body.training footer div, body.training header div{display:none}
+    #proceed{margin-top:8px}
   </style>
   <header>
     <strong><b>⚡</b> Circuit Builder</strong>
@@ -158,6 +168,10 @@
     </div>
   </header>
   <nav></nav>
+  <div id="lesson" hidden>
+    <span id="instruction"></span>
+    <button id="backStep">前</button><button id="nextStep">次</button><button id="endLesson">終了</button>
+  </div>
   <main>
     <div id="tip"></div>
     <div id="view">
@@ -172,6 +186,14 @@
       <button id="demo">LED 例</button> <button id="clear">新規</button>
     </div>
   </footer>
+  <dialog id="leave">
+    <h3>教材に移る前に</h3>
+    <p id="draftInfo"></p>
+    <p>回路を残すにはJSONを書き出し、保存先を確認してください。</p>
+    <button id="exportFirst">JSONを書き出す</button>
+    <button id="stay">戻る</button>
+    <button id="proceed">移動する</button>
+  </dialog>
   <dialog id="storage">
     <h3>このブラウザ</h3>
     <button id="save">上書き保存</button> <button id="load">復元</button>
@@ -184,8 +206,10 @@
   <dialog id="book"><button onclick="this.closest('dialog').close()">閉じる</button>
     <h3>部品図鑑</h3>
     <a id="portable" href="Circuit-Builder.html" download>スマホ用HTMLを保存（約5 MB）</a>
-    <small id="offlineNote">ファイルを端末に移してブラウザで開けます。回路は別途JSONで保存してください。</small><p><a href="catalog.html" target="_blank" rel="noopener">観察用カタログ 216種 ↗</a></p>観察用カタログは sin1’s studio の CC BY 4.0 素材です。非公式・実寸未確認。<br>実物の脚との対応は未確認です。仮想端子は選択欄の左右ボタンでも配線できます。</dialog>
+    <small id="offlineNote">ファイルを端末に移してブラウザで開けます。回路は別途JSONで保存してください。</small><p><a href="catalog.html" >観察用カタログ 216種 →</a></p>観察用カタログは sin1’s studio の CC BY 4.0 素材です。非公式・実寸未確認。<br>記号の下は回転前の仮想端子（左・右）です。外観の脚との対応は未確認です。仮想端子は選択欄の左右ボタンでも配線できます。</dialog>
   <dialog id="guide">
+    <button id="startLesson">7ステップでLED回路を作る</button>
+    <p>例を順に表示します。練習を終えると元の作業に戻ります。</p>
     <b>01　光を消してみよう</b>
     <p>
       LED
@@ -193,7 +217,7 @@
     </p>
     <b>02　回路を組もう</b>
     <p>
-      部品を選んで空き枠へ。各枠の左右に独立した仮想端子があり、縦の穴は同じネット。丸い穴を順番にタップして配線。線を選び「配線を削除」で解除。内部接続を押すと同一ネットに同じ番号が表示されます。交差は接続しません。
+      部品を選んで空き枠へ。各枠の左右に独立した仮想端子があり、縦の穴は同じネット。端子の文字は部品選択、丸い穴は配線です。穴を順にタップして配線。線を選び「配線を削除」で解除。内部接続を押すと同一ネットに同じ番号が表示されます。交差は接続しません。
     </p>
     <p>
       ＋ → スイッチ → 抵抗 → A（陽極）、K（陰極）→ −

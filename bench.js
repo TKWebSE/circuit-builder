@@ -1,7 +1,7 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { pinIndex, types, part, sample, solve, validate } from "./model.js";
+import { definitions, resistanceOptions, lessonStep, pinIndex, types, part, sample, solve, validate } from "./model.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
@@ -73,33 +73,23 @@ await Promise.all(
     models[id] = wrapper;
   }),
 ).catch(() => ($("#tip").textContent = "GLB 読込失敗"));
-const names = [
-  "電池",
-  "スイッチ",
-  "LED",
-  "抵抗",
-  "コンデンサ",
-  "ダイオード",
-  "可変抵抗",
-  "ジャック",
-];
-const symbols = ["±", "⏻", "☀", "Ω", "⊣⊢", "▷|", "↗", "◉"];
-const notes = [
-  "9 V • 電圧を供給",
-  "接続を開閉",
-  "A → K • 2 V / 20 mA",
-  "電流を制限",
-  "電荷を蓄える",
-  "一方向に流す",
-  "抵抗値を調節",
-  "外部との接続",
-];
 let data = sample(),
   selected = data.parts[1],
   pending = null,
   placing = null,
   moving = false,
   internal = false;
+const draftKey = "circuit-builder-session-v2";
+let baseline = JSON.stringify(data);
+try {
+  const draft = sessionStorage.getItem(draftKey);
+  if (draft) {
+    data = validate(JSON.parse(draft));
+    selected = null;
+    sessionStorage.removeItem(draftKey);
+  }
+} catch { /* Private file viewers can deny storage. */ }
+let training = null;
 const past = [],
   future = [];
 let selectedWire = null;
@@ -149,12 +139,12 @@ function button(parent, label, fn, active = false) {
   return el;
 }
 types.forEach((kind, i) => {
-  const el = button($("nav"), names[i], () => {
+  const el = button($("nav"), definitions[kind].name, () => {
     reset();
     placing = kind;
     draw();
   });
-  el.innerHTML = "<b>" + symbols[i] + "</b>" + names[i];
+  el.innerHTML = "<b>" + definitions[kind].icon + "</b>" + definitions[kind].name;
 });
 const layer = new T.Group();
 scene.add(layer);
@@ -201,7 +191,7 @@ function draw() {
   layer.clear();
   disposables.forEach((d) => d.dispose());
   disposables = [];
-  const { ledId, fault, message, nets } = solve(data);
+  const { ledId, fault, message, nets, current, directions } = solve(data);
   $("output").textContent = (fault ? "⚠ " : "") + message;
   $("output").classList.toggle("fault", Boolean(fault));
   $("#undo").disabled = !past.length;
@@ -210,7 +200,7 @@ function draw() {
   Array.from($("nav").children).forEach((el, i) =>
     el.classList.toggle("active", types[i] === placing),
   );
-  $("#tip").textContent =
+  $("#tip").textContent = training ? "観察中 · ドラッグで回転" :
     pending !== null
       ? "接続先の穴を選択"
       : moving || placing
@@ -237,6 +227,24 @@ function draw() {
       model.userData.action = action;
       layer.add(model);
       if (p.id === ledId) {
+        const badge = document.createElement("canvas");
+        badge.width = 256;
+        badge.height = 72;
+        const ctx = badge.getContext("2d");
+        ctx.fillStyle = fault ? "#922734" : "#0d3448";
+        ctx.fillRect(0, 0, 256, 72);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 47px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(current.toFixed(1) + " mA", 128, 53);
+        const map = new T.CanvasTexture(badge);
+        const material = new T.SpriteMaterial({map});
+        const tag = new T.Sprite(material);
+        tag.position.copy(pos).add(new T.Vector3(0, 3.35, -0.85));
+        tag.scale.set(2.85, .8, 1);
+        tag.userData.action = action;
+        layer.add(tag);
+        disposables.push(map, material);
         const glow = mesh(
           new T.SphereGeometry(0.57, 24, 16),
           0x44ff55,
@@ -277,11 +285,11 @@ function draw() {
       }
       if (p)
         label(
-          (p.kind === "battery" ? "+−" : p.kind === "led" ? "AK" : "12")[
+          definitions[p.kind].pins[
             pinIndex(p, side)
           ],
-          v.clone().add(new T.Vector3(side ? 0.53 : -0.53, 0.18, -0.26)),
-          () => connect(n),
+          v.clone().add(new T.Vector3(side ? 0.53 : -0.53, 0.18, 0.22)),
+          action,
         );
     }
   }
@@ -290,7 +298,7 @@ function draw() {
     const mid = a.clone().lerp(b, 0.5);
     mid.y = 1.2 + a.distanceTo(b) * 0.32;
     const path = new T.QuadraticBezierCurve3(a, mid, b);
-    mesh(
+    const jumper = mesh(
       new T.TubeGeometry(path, 36, selectedWire === i ? 0.16 : 0.11, 10),
       palette[nets[wire[0]]],
       new T.Vector3(),
@@ -299,7 +307,16 @@ function draw() {
         selectedWire = i;
         draw();
       },
-    ).userData.wire=true;
+    );
+    jumper.userData.wire = true;
+    if (directions?.[i]) {
+      const arrow = mesh(new T.ConeGeometry(.22, .52, 12), 0xffc54e,
+        path.getPoint(.5), jumper.userData.action);
+      arrow.userData.wire = true;
+      arrow.material.emissive.setHex(0x925200);
+      arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),
+        path.getTangent(.5).multiplyScalar(directions[i]));
+    }
   });
   inspector(nets);
   render();
@@ -348,7 +365,7 @@ function inspector(nets) {
   panel.replaceChildren();
   function sockets(slot, parent=panel){
     const item=data.parts.find(p=>p.slot===slot);
-    const labels=item?.kind==="led"?"AK":item?.kind==="battery"?"+−":"12";
+    const labels=item ? definitions[item.kind].pins : "12";
     for(let side=0;side<2;side++){
       const n=slot*2+side;
       button(parent,(side?"右 ":"左 ")+labels[item?pinIndex(item,side):side],()=>connect(n));
@@ -378,14 +395,14 @@ function inspector(nets) {
       dest.setAttribute("aria-label","接続先の枠");
       for(let i=0;i<12;i++){
         const item=data.parts.find(p=>p.slot===i);
-        dest.add(new Option((i+1)+" "+(item?names[types.indexOf(item.kind)]:"空き"),i));
+        dest.add(new Option((i+1)+" "+(item?definitions[item.kind].name:"空き"),i));
       }
       dest.value=String(pending>>1);
       const targets=document.createElement("span");
       dest.onchange=()=>{targets.replaceChildren();sockets(Number(dest.value),targets)};
       panel.append(dest,targets);dest.onchange();
     }
-    if (placing) panel.append(notes[types.indexOf(placing)]);
+    if (placing) panel.append(definitions[placing].note);
     button(panel, "取消", () => {
       reset();
       draw();
@@ -396,24 +413,28 @@ function inspector(nets) {
     panel.append("ドラッグで回転 · ピンチで拡大");
     return;
   }
-  const i = types.indexOf(p.kind);
-  panel.append(names[i] + " · " + notes[i]);
+  const kind = p.kind;
+  const info = definitions[kind];
+  const summary = document.createElement("span");
+  summary.textContent = "枠" + (p.slot + 1) + " · " + info.name + " · " + info.note +
+    (info.simulated ? "" : " · 観察用") + " · 左右N" + (nets[2*p.slot]+1) + "/N" + (nets[2*p.slot+1]+1);
+  panel.append(summary);
   sockets(p.slot);
   const edit = (fn) =>
     change(() => {
       fn();
       selected = p;
     });
-  if (i === 1)
+  if (kind === "switch")
     button(
       panel,
       p.on ? "● ON" : "○ OFF",
       () => edit(() => (p.on = !p.on)),
       p.on,
     );
-  if (i === 3) {
+  if (kind === "resistor") {
     const select = document.createElement("select");
-    for (const r of [100, 330, 470, 1000])
+    for (const r of resistanceOptions)
       select.add(new Option(r + " Ω", r, false, p.ohms === r));
     select.onchange = () => edit(() => (p.ohms = Number(select.value)));
     panel.append(select);
@@ -430,6 +451,7 @@ function inspector(nets) {
 let start;
 canvas.addEventListener("pointerdown", (e) => (start = e.isPrimary ? e : null));
 canvas.addEventListener("pointerup", (e) => {
+  if (training) return;
   if (
     !start ||
     e.button ||
@@ -446,14 +468,15 @@ canvas.addEventListener("pointerup", (e) => {
     camera,
   );
   const hits = ray.intersectObjects(layer.children);
-  // Only skip an arch while wiring. Stop at the first opaque part or board.
+  // Skip only jumper geometry when a socket is directly underneath.
+  // A closer solid model always terminates the search.
   let wire;
   for (const hit of hits) {
     let obj=hit.object;
     while(obj && !obj.userData.action) obj=obj.parent;
     if(!obj)continue;
-    if(obj.userData.wire && pending!==null){wire??=obj;continue}
-    if(wire && !obj.userData.socket)return wire.userData.action();
+    if(obj.userData.wire){wire??=obj;continue}
+    if(wire && !obj.userData.socket && !obj.isSprite)return wire.userData.action();
     return obj.userData.action();
   }
   if(wire)return wire.userData.action();
@@ -461,6 +484,7 @@ canvas.addEventListener("pointerup", (e) => {
   draw();
 });
 window.addEventListener("keydown", (e) => {
+  if (training || document.querySelector("dialog[open]")) return;
   if (e.key === "Escape") {
     reset();
     draw();
@@ -529,22 +553,11 @@ if (window.mobileAssets) {
   $("#offlineNote").textContent = "端末版 · 保存にはJSON書き出しをおすすめします。";
 }
 
-const lessons = [
-  "仮想端子は＋と−。スイッチを切って回路が開くと電流はどうなる？",
-  "ONで端子1と2がつながります。OFFでLEDが消えることを確認しよう。",
-  "陽極Aから陰極Kへ電流が流れます。180°回転して逆極性を試そう。",
-  "向きはありません。470 Ωから1 kΩに変えると電流はどうなる？",
-  "電荷を一時的に蓄えます。小さな直方体の両端に注目。",
-  "一方向に流れやすい部品です。帯の位置を探してみよう。",
-  "調整ねじで抵抗値を変える部品です。端子の本数を観察しよう。",
-  "プラグとの接点で信号を受け渡します。差込口と基板側の脚を比べよう。",
-];
-
 // Capture each model once using the existing WebGL context.
 function thumbnail(kind) {
   const frame = document.createElement("canvas");
   frame.width = frame.height = 180;
-  frame.setAttribute("aria-label", names[types.indexOf(kind)] + "の外観");
+  frame.setAttribute("aria-label", definitions[kind].name + "の外観");
   const preview = new T.Scene();
   const copy = models[kind].clone();
   copy.position.y = 0;
@@ -568,12 +581,26 @@ function buildBook() {
   types.forEach((kind, i) => {
     const item = catalog.find(p => p.id === kind);
     const card = add(book, "article", "");
-    if (models[kind]) card.append(thumbnail(kind));
-    else add(card, "small", "画像なし");
+    const figure = add(card, "figure", "");
+    if (models[kind]) figure.append(thumbnail(kind));
+    else add(figure, "small", "画像なし");
+    const info = definitions[kind];
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 100 56");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", info.name + (kind === "jack" ? "の模式図" : "の回路記号"));
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", info.symbol);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2.6");
+    svg.append(path);
+    figure.append(svg);
+    add(figure, "figcaption", "左 " + info.pins[0] + "　右 " + info.pins[1]);
     const body = add(card, "div", "");
-    add(body, "h4", names[i] + (i < 4 ? " · 直列計算" : " · 観察用"));
-    add(body, "b", notes[i]);
-    add(body, "p", lessons[i]);
+    add(body, "h4", definitions[kind].name + (info.simulated ? " · 直列計算" : " · 観察用"));
+    add(body, "b", definitions[kind].note);
+    add(body, "p", definitions[kind].lesson);
     const source = add(body, "details", "");
     add(source, "summary", "モデルと出典");
     add(source, "small", item.label_ja + " · STEP → GLB");
@@ -592,4 +619,73 @@ function buildBook() {
 $("#library").onclick = () => {
   if (!book.querySelector("article")) buildBook();
   book.showModal();
+};
+
+const leave = $("#leave");
+let destination;
+for (const link of document.querySelectorAll('a[href="controller.html"], a[href="catalog.html"], a[href="assets/parts/manifest.json"], a[href="#controller"], a[href="#catalog"], a[href="#credits"]')) {
+  link.addEventListener("click", event => {
+    const raw = JSON.stringify(data);
+    if (raw === baseline) {
+      try { sessionStorage.removeItem(draftKey); } catch {}
+      return;
+    }
+    event.preventDefault();
+    destination = link.href;
+    try {
+      sessionStorage.setItem(draftKey, raw);
+      $("#draftInfo").textContent = "同じタブの作業台に戻ると一時保存した回路を復元します。";
+    } catch {
+      $("#draftInfo").textContent = "一時保存できません。移動すると作業中の回路が消えます。";
+    }
+    leave.showModal();
+  });
+}
+$("#exportFirst").onclick = () => $("#download").click();
+leave.addEventListener("close", () => {
+  if (!destination) return;
+  try { sessionStorage.removeItem(draftKey); } catch {}
+});
+$("#stay").onclick = () => leave.close();
+$("#proceed").onclick = () => {
+  const url = destination;
+  destination = null;
+  leave.close();
+  location.assign(url);
+};
+
+const steps = [
+  "電池・スイッチ・抵抗・LEDの位置を確認。まだ配線はありません。",
+  "電池の＋からスイッチの左へ。回路は開いたままです。",
+  "スイッチの右と470 Ωの抵抗を接続。",
+  "抵抗の反対側からLEDのAへ。Kに戻り道が必要です。",
+  "Kから電池の−へ。金色の矢印は電流の向き。7 V ÷ 470 Ω ≈ 14.9 mA。",
+  "スイッチを開くと電流が止まり、LEDが消えます。",
+  "再び閉じ、330 Ωに変更。21.2 mA は模型の上限20 mAを超えます。",
+];
+function showStep(index) {
+  training.index = index;
+  data = lessonStep(index);
+  $("#instruction").textContent = (index + 1) + "/" + steps.length + "　" + steps[index];
+  $("#backStep").disabled = index === 0;
+  $("#nextStep").disabled = index === steps.length - 1;
+  draw();
+}
+$("#startLesson").onclick = () => {
+  $("#guide").close();
+  training = { data, selected };
+  reset();
+  document.body.classList.add("training");
+  $("#lesson").hidden = false;
+  home();
+  showStep(0);
+};
+$("#backStep").onclick = () => showStep(training.index - 1);
+$("#nextStep").onclick = () => showStep(training.index + 1);
+$("#endLesson").onclick = () => {
+  ({ data, selected } = training);
+  training = null;
+  document.body.classList.remove("training");
+  $("#lesson").hidden = true;
+  draw();
 };

@@ -10,6 +10,9 @@ test("offline package includes the lesson routes and only inventoried models", (
   const [pages, assets] = JSON.parse(html.split("const [pages,assets]=")[1].split(";\nconst current")[0]);
   assert.equal(Object.keys(pages).length, 7);
   assert.match(pages.index, /href="#catalog"/);
+  assert.doesNotMatch(pages.index, /href="#catalog"[^>]*target=/);
+  assert.match(pages.catalog, /href="#index"/);
+  assert.match(pages.index, /id="exportFirst"/);
   assert.match(pages.credits, /CC BY 4.0/);
   for (const page of Object.values(pages)) {
     assert.doesNotMatch(page, /(?:src|href)="[a-z]+\.(?:js|css|html)"/);
