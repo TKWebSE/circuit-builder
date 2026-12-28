@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>機種比較 | Circuit Builder</title>
+  <link rel="stylesheet" href="lesson.css" />
+  <header>
+    <a href="controller.html">‹ 入力教材</a><strong>機種比較</strong
+    ><small>教育用概略図</small><a href="cartridge.html">カセット ›</a>
+  </header>
+  <nav class="bar" aria-label="機種を選択">
+    <a href="handheld.html">初代</a><a href="?model=sp">GBA SP</a
+    ><a href="?model=ds">DS</a><a href="?model=3ds">3DS</a
+    ><a href="?model=switch">Switch</a>
+  </nav>
+  <main>
+    <article>
+      <div class="bar">
+        <b><span id="name"></span></b><button id="home">視点を戻す</button>
+      </div>
+      <div id="view"></div>
+      <label class="bar"
+        >組立<input
+          id="spread"
+          type="range"
+          min="0"
+          max="100"
+          value="35"
+          aria-label="分解の程度"
+        />分解</label
+      >
+      <label class="bar" id="fold"
+        >閉じる<input
+          type="range"
+          id="angle"
+          min="0"
+          max="180"
+          value="135"
+          aria-label="開き角度" />開く <output id="degrees"></output></label
+      ><small>ドラッグで回転 · ピンチで拡大 · 部品をタップ</small>
+      <p id="detail"></p>
+    </article>
+    <aside>
+      <h2 id="feature"></h2>
+      <p id="intro"></p>
+      <div class="bar" id="actions"></div>
+      <p><output id="path" aria-live="polite"></output></p>
+      <p id="why"></p>
+      <div id="touch" hidden>
+        <b>タッチ面を試す</b>
+        <p>枠内に触れて位置を変えよう。矢印キーでも移動できます。</p>
+        <div id="surface" tabindex="0" role="group" aria-label="仮想タッチ面">
+          <span></span>
+        </div>
+        <output id="xy"></output>
+      </div>
+      <hr />
+      <small
+        >オレンジは情報、青は電力。独自の教育用概略模型です。寸法・角度・座標・回路は説明用で、実機の仕様や操作手順を示しません。音声は経路のみ表示します。</small
+      >
+    </aside>
+  </main>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="systems.js"></script>
+</html>

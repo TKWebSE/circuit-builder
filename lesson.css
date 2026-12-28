@@ -190,3 +190,35 @@ select {
 #keys button:nth-child(4) {
   grid-row: 3;
 }
+nav.bar a {
+  padding: 10px 6px;
+  text-decoration: none;
+}
+nav.bar [aria-current] {
+  color: #ffcf84;
+  border-bottom: 2px solid;
+}
+#fold[hidden] {
+  display: none;
+}
+#degrees {
+  min-width: 4ch;
+}
+#surface {
+  position: relative;
+  height: 120px;
+  margin: 12px;
+  touch-action: none;
+  border: 1px solid #65dbc6;
+  background:
+    repeating-linear-gradient(0deg, #315268 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(90deg, #315268 0 1px, #081522 1px 20px);
+}
+#surface span {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffca72;
+}
