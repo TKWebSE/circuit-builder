@@ -102,6 +102,11 @@
 - 必要部品だけを選び、FreeCAD等の変換工程でメッシュ化してGLBを生成する方式を技術検証する。全量取得やBlender必須化はしない。
 - [KiCadライブラリのライセンス](https://www.kicad.org/libraries/license/) はCC BY-SA 4.0（設計利用への例外あり）。部品集として再配布する場合は例外が適用されないため、出典・ライセンス・変更記録を保持し、変換済み素材の配布条件を確認する。ソフト本体と素材のライセンスを区別する。
 - 既存モデルは外観・寸法の出典。端子対応、極性、実部品の定格や電気特性はデータシート等から別途確認して登録する。ブレーカー内部模式図などの不足モデルは必要な範囲だけ自作する。
+- その他の無料候補：
+  - [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts)：電池、スイッチ、センサー、開発ボード等。リポジトリ表示のMITライセンスと個別モデルの条件を確認。
+  - [SparkFun KiCad Libraries](https://github.com/sparkfun/SparkFun-KiCad-Libraries)：実部品のシンボル・フットプリント・STEP。CC BY 4.0、個別の出典・条件を確認。[SparkFun 3D Models](https://github.com/sparkfun/3D_Models) は別途CC BY-SA 4.0。
+  - [FreeCAD Parts Library](https://github.com/FreeCAD/FreeCAD-library)：電気部品・電子部品のカテゴリ。素材CC BY 3.0、作者帰属を保持。
+  - [step.parts](https://www.step.parts/) ([GitHub](https://github.com/earthtojake/step.parts))：公開STEP素材の検索・API・GLBプレビューがあり、探索の入口に適する。第三者由来素材は各ライセンスに従う。プロジェクトコードのMITを素材の一律ライセンスとみなさない。
 - 現時点は候補調査のみ。個別モデルの取得・変換・実機検証は未実施。
 
 **3D形状と電気的な意味を別管理する。** 3D上で端子が近く見えても、接続データがなければ電気的につながっていない扱いとする。ブレッドボード内部の同一ノードは部品定義で表現する。
