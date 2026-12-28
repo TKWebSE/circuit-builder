@@ -57,11 +57,11 @@ scene.add(sun);
 const loader = new GLTFLoader(),
   models = {};
 const { parts: catalog } = await (
-  await fetch("./assets/parts/manifest.json")
+  await fetch(window.mobileAssets?.["assets/parts/manifest.json"] ?? "./assets/parts/manifest.json")
 ).json();
 await Promise.all(
   catalog.map(async ({ id, glb }) => {
-    const model = (await loader.loadAsync("./assets/parts/" + glb)).scene;
+    const model = (await loader.loadAsync(window.mobileAssets?.["assets/parts/" + glb] ?? "./assets/parts/" + glb)).scene;
     const bounds = new T.Box3().setFromObject(model),
       size = bounds.getSize(new T.Vector3());
     const scale = 2.15 / Math.max(...size.toArray());
@@ -523,10 +523,73 @@ try {
   }
 } catch {}
 
-const book=$("#book");
-$("#library").onclick=()=>book.showModal();
-types.forEach((kind,i)=>{
- const row=document.createElement("p");
- row.textContent=symbols[i]+" "+names[i]+" ｜ "+notes[i]+(i>3?"（観察用）":"");
- book.append(row);
-});
+const book = $("#book");
+if (window.mobileAssets) {
+  $("#portable").remove();
+  $("#offlineNote").textContent = "端末版 · 保存にはJSON書き出しをおすすめします。";
+}
+
+const lessons = [
+  "仮想端子は＋と−。スイッチを切って回路が開くと電流はどうなる？",
+  "ONで端子1と2がつながります。OFFでLEDが消えることを確認しよう。",
+  "陽極Aから陰極Kへ電流が流れます。180°回転して逆極性を試そう。",
+  "向きはありません。470 Ωから1 kΩに変えると電流はどうなる？",
+  "電荷を一時的に蓄えます。小さな直方体の両端に注目。",
+  "一方向に流れやすい部品です。帯の位置を探してみよう。",
+  "調整ねじで抵抗値を変える部品です。端子の本数を観察しよう。",
+  "プラグとの接点で信号を受け渡します。差込口と基板側の脚を比べよう。",
+];
+
+// Capture each model once using the existing WebGL context.
+function thumbnail(kind) {
+  const frame = document.createElement("canvas");
+  frame.width = frame.height = 180;
+  frame.setAttribute("aria-label", names[types.indexOf(kind)] + "の外観");
+  const preview = new T.Scene();
+  const copy = models[kind].clone();
+  copy.position.y = 0;
+  preview.add(copy, sun.clone(), new T.HemisphereLight(0xffffff, 0xbbd4ff, 2));
+  const lens = new T.OrthographicCamera(-1.55, 1.55, 1.55, -1.55, 0.1, 30);
+  lens.position.set(3, 3, 6);
+  lens.lookAt(0, 0, 0);
+  const size = Math.min(canvas.width, canvas.height);
+  renderer.setViewport(0, 0, size / renderer.getPixelRatio(), size / renderer.getPixelRatio());
+  renderer.render(preview, lens);
+  frame.getContext("2d").drawImage(canvas, 0, canvas.height - size, size, size, 0, 0, 180, 180);
+  return frame;
+}
+function buildBook() {
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  types.forEach((kind, i) => {
+    const item = catalog.find(p => p.id === kind);
+    const card = add(book, "article", "");
+    if (models[kind]) card.append(thumbnail(kind));
+    else add(card, "small", "画像なし");
+    const body = add(card, "div", "");
+    add(body, "h4", names[i] + (i < 4 ? " · 直列計算" : " · 観察用"));
+    add(body, "b", notes[i]);
+    add(body, "p", lessons[i]);
+    const source = add(body, "details", "");
+    add(source, "summary", "モデルと出典");
+    add(source, "small", item.label_ja + " · STEP → GLB");
+    const link = add(source, "a", item.source_provider + " / " + item.license);
+    link.href = item.source_url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    button(body, "作業台で選ぶ", () => {
+      book.close();
+      $("nav").children[i].click();
+    });
+  });
+  renderer.setViewport(0, 0, canvas.width / renderer.getPixelRatio(), canvas.height / renderer.getPixelRatio());
+  render();
+}
+$("#library").onclick = () => {
+  if (!book.querySelector("article")) buildBook();
+  book.showModal();
+};

@@ -140,6 +140,13 @@
   button,select{min-width:44px;min-height:44px}
     output.fault{color:#ffaaa5;font-weight:bold}
     @media(max-width:450px){section{max-height:150px;overflow:auto}#view{white-space:nowrap}}
+  #book{width:min(520px,96vw);line-height:1.55}
+    #book article{display:grid;grid-template-columns:90px 1fr;gap:10px;padding:12px 0;border-top:1px solid #425874}
+    #book canvas{width:90px;height:90px;background:#263c52;border-radius:16px}
+    #book h4,#book p{margin:6px 0}
+    #book summary{min-height:40px;cursor:pointer}
+    #book a{display:inline-block;padding:10px 0}
+    #book small{display:block}
   </style>
   <header>
     <strong><b>⚡</b> Circuit Builder</strong>
@@ -175,7 +182,9 @@
     <button onclick="this.closest('dialog').close()">閉じる</button>
   </dialog>
   <dialog id="book"><button onclick="this.closest('dialog').close()">閉じる</button>
-    <h3>部品図鑑</h3><p><a href="catalog.html" target="_blank" rel="noopener">観察用カタログ 216種 ↗</a></p>記号は操作用アイコンです。実物の脚との対応は未確認です。仮想端子は選択欄の左右ボタンでも配線できます。</dialog>
+    <h3>部品図鑑</h3>
+    <a id="portable" href="Circuit-Builder.html" download>スマホ用HTMLを保存（約5 MB）</a>
+    <small id="offlineNote">ファイルを端末に移してブラウザで開けます。回路は別途JSONで保存してください。</small><p><a href="catalog.html" target="_blank" rel="noopener">観察用カタログ 216種 ↗</a></p>観察用カタログは sin1’s studio の CC BY 4.0 素材です。非公式・実寸未確認。<br>実物の脚との対応は未確認です。仮想端子は選択欄の左右ボタンでも配線できます。</dialog>
   <dialog id="guide">
     <b>01　光を消してみよう</b>
     <p>

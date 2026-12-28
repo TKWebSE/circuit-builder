@@ -1,0 +1,31 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+
+test("offline package includes the lesson routes and only inventoried models", () => {
+  execFileSync("python3", ["tools/mobile.py"]);
+  const html = readFileSync("Circuit-Builder.html", "utf8");
+  const [pages, assets] = JSON.parse(html.split("const [pages,assets]=")[1].split(";\nconst current")[0]);
+  assert.equal(Object.keys(pages).length, 7);
+  assert.match(pages.index, /href="#catalog"/);
+  assert.match(pages.credits, /CC BY 4.0/);
+  for (const page of Object.values(pages)) {
+    assert.doesNotMatch(page, /(?:src|href)="[a-z]+\.(?:js|css|html)"/);
+  }
+  const decode = path => Buffer.from(assets[path].split(",")[1], "base64");
+  const core = JSON.parse(decode("assets/parts/manifest.json")).parts;
+  const library = JSON.parse(decode("assets/sin1/catalog.json")).parts;
+  assert.equal(core.length, 8);
+  assert.equal(library.length, 216);
+  const expected = [
+    ...core.map(p => ["assets/parts/" + p.glb, p.glb_sha256]),
+    ...library.filter(p => p.preview).map(({preview}) =>
+      ["assets/sin1/" + preview.file, preview.converted.sha256]),
+  ];
+  assert.equal(Object.keys(assets).length, expected.length + 2);
+  for (const [file, hash] of expected) {
+    assert.equal(createHash("sha256").update(decode(file)).digest("hex"), hash);
+  }
+});

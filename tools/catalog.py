@@ -11,11 +11,12 @@ ROOT = Path("assets/sin1")
 SOURCE = Path(sys.argv[1])
 PIN = "40c7296051fd1ee626f991acef19d4bb45092a8c"
 HASHES = {
+    "STL/ss12d01g4.stl": "cb523e7e07e310eeae87151127fdcbc8bdc0baab0b1f0dae87c416a29f5ed659",
     "STL/thbp07.stl": "905c50e736343ca0d48145bec79d462ad651bd1ecd04fec99e8685457e9fff5e",
     "STL/st005g.stl": "d84eca40267660c69180194031a99a80c5e3b34e9d7a357bab1388bd05bd22ac",
     "STL/aqm0802a.stl": "bd542b6f2d39e5790324c881c2ca5a3fd2efa198e1d5eb670cede96c287d0514"
 }
-SELECTED = {"thbp07", "st005g", "aqm0802a"}
+SELECTED = {Path(path).stem for path in HASHES}
 
 
 def digest(data):
