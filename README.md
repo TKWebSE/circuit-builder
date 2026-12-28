@@ -2,7 +2,11 @@
 
 **電子部品を立体的に理解し、回路を組み立てながら学ぶ電子工作・電気回路学習アプリ。**
 
-> 状態：初期要件定義（2026-12-28）。まだ実装はありません。
+> 基礎 MVP。下記要件には今後の計画も含みます。
+
+Node.js・npm と Python 3 を用意し、初回に `npm ci`、起動時に `npm start` を実行。http://127.0.0.1:8000 を WebGL 2 対応ブラウザで開き、？から操作を確認できます。スマホでは同じ静的ファイル（node_modules/three を含む）を端末内の localhost で配信してください。実行中の外部通信は不要です。Three.js は MIT（node_modules/three/LICENSE）。
+
+12 枠の仮想ブレッドボード。各枠の左右に縦 2 穴ずつの独立ネットがあり、同じ穴への複数接続も可能です。回転は外観のみ。電池 1 個、LED 1 個、抵抗、スイッチの直列のみ計算。残り 4 種は観察用で端子表示も仮想です。
 
 ## 1. 目的
 
@@ -107,7 +111,7 @@
   - [SparkFun KiCad Libraries](https://github.com/sparkfun/SparkFun-KiCad-Libraries)：実部品のシンボル・フットプリント・STEP。CC BY 4.0、個別の出典・条件を確認。[SparkFun 3D Models](https://github.com/sparkfun/3D_Models) は別途CC BY-SA 4.0。
   - [FreeCAD Parts Library](https://github.com/FreeCAD/FreeCAD-library)：電気部品・電子部品のカテゴリ。素材CC BY 3.0、作者帰属を保持。
   - [step.parts](https://www.step.parts/) ([GitHub](https://github.com/earthtojake/step.parts))：公開STEP素材の検索・API・GLBプレビューがあり、探索の入口に適する。第三者由来素材は各ライセンスに従う。プロジェクトコードのMITを素材の一律ライセンスとみなさない。
-- 初回素材8種は [assets/parts](assets/parts/README.md) にSTEP原本＋GLB＋出典台帳を格納。3D読込みと寸法を確認済み。端子紐付け・実機動作・回路計算は未実装。
+- 初回素材8種は [assets/parts](assets/parts/README.md) にSTEP原本＋GLB＋出典台帳を格納。3D読込みと寸法を確認済み。実端子との紐付け・実機動作は未確認。
 
 **3D形状と電気的な意味を別管理する。** 3D上で端子が近く見えても、接続データがなければ電気的につながっていない扱いとする。ブレッドボード内部の同一ノードは部品定義で表現する。
 

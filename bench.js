@@ -1,0 +1,457 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { types, part, sample, solve, validate } from "./model.js";
+const $ = (s) => document.querySelector(s);
+const main = $("main"),
+  renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+const canvas = renderer.domElement;
+main.append(canvas);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new T.Scene(),
+  camera = new T.OrthographicCamera(-10, 10, 10, -10, 0.1, 150);
+const controls = new OrbitControls(camera, canvas);
+controls.maxPolarAngle = 1.25;
+controls.minZoom = 0.5;
+controls.maxZoom = 6;
+function render() {
+  renderer.render(scene, camera);
+}
+controls.addEventListener("change", render);
+function home() {
+  controls.target.set(0, 0, 0);
+  camera.position.set(0, 29, 15);
+  camera.zoom = 1;
+  controls.update();
+  render();
+}
+new ResizeObserver(() => {
+  const w = main.clientWidth,
+    h = main.clientHeight,
+    unit = Math.min(w / 17, Math.max(1, h - 85) / 11);
+  renderer.setSize(w, h, false);
+  Object.assign(camera, {
+    left: -w / unit / 2,
+    right: w / unit / 2,
+    top: h / unit / 2,
+    bottom: -h / unit / 2,
+  });
+  camera.updateProjectionMatrix();
+  render();
+}).observe(main);
+home();
+$("#home").onclick = home;
+for (const [id, factor] of [
+  ["zoom", 1.4],
+  ["out", 1 / 1.4],
+])
+  $("#" + id).onclick = () => {
+    camera.zoom = T.MathUtils.clamp(camera.zoom * factor, 0.5, 6);
+    camera.updateProjectionMatrix();
+    render();
+  };
+scene.add(new T.HemisphereLight(0xffffff, 0xbbd4ff, 2));
+const sun = new T.DirectionalLight(0xfff5dc, 2.5);
+sun.position.set(5, 10, 5);
+scene.add(sun);
+const loader = new GLTFLoader(),
+  models = {};
+const { parts: catalog } = await (
+  await fetch("./assets/parts/manifest.json")
+).json();
+await Promise.all(
+  catalog.map(async ({ id, glb }) => {
+    const model = (await loader.loadAsync("./assets/parts/" + glb)).scene;
+    const bounds = new T.Box3().setFromObject(model),
+      size = bounds.getSize(new T.Vector3());
+    const scale = 2.15 / Math.max(...size.toArray());
+    const wrapper = new T.Group();
+    wrapper.add(model);
+    model.position.sub(bounds.getCenter(new T.Vector3()));
+    wrapper.scale.setScalar(scale);
+    wrapper.position.y = (size.y * scale) / 2 + 0.08;
+    models[id] = wrapper;
+  }),
+).catch(() => ($("#tip").textContent = "GLB 読込失敗"));
+const names = [
+  "電池",
+  "スイッチ",
+  "LED",
+  "抵抗",
+  "コンデンサ",
+  "ダイオード",
+  "可変抵抗",
+  "ジャック",
+];
+const symbols = ["±", "⏻", "☀", "Ω", "⊣⊢", "▷|", "↗", "◉"];
+const notes = [
+  "9 V • 電圧を供給",
+  "接続を開閉",
+  "A → K • 2 V / 20 mA",
+  "電流を制限",
+  "電荷を蓄える",
+  "一方向に流す",
+  "抵抗値を調節",
+  "外部との接続",
+];
+let data = sample(),
+  selected = data.parts[1],
+  pending = null,
+  placing = null,
+  moving = false,
+  internal = false;
+const past = [],
+  future = [];
+function reset() {
+  selected = null;
+  pending = null;
+  placing = null;
+  moving = false;
+}
+function change(fn) {
+  past.push(structuredClone(data));
+  if (past.length > 80) past.shift();
+  future.length = 0;
+  reset();
+  fn();
+  draw();
+}
+function history(from, to) {
+  if (!from.length) return;
+  to.push(data);
+  data = from.pop();
+  reset();
+  draw();
+}
+$("#undo").onclick = () => history(past, future);
+$("#redo").onclick = () => history(future, past);
+$("#demo").onclick = () =>
+  change(() => {
+    data = sample();
+    selected = data.parts[1];
+  });
+$("#clear").onclick = () =>
+  change(() => {
+    data = { version: 1, parts: [], wires: [] };
+  });
+$("#net").onclick = () => {
+  internal = !internal;
+  draw();
+};
+function button(parent, label, fn, active = false) {
+  const el = document.createElement("button");
+  el.textContent = label;
+  el.onclick = fn;
+  el.classList.toggle("active", active);
+  parent.append(el);
+  return el;
+}
+types.forEach((kind, i) => {
+  const el = button($("nav"), names[i], () => {
+    reset();
+    placing = kind;
+    draw();
+  });
+  el.innerHTML = "<b>" + symbols[i] + "</b>" + names[i];
+});
+const layer = new T.Group();
+scene.add(layer);
+const center = (i) =>
+  new T.Vector3(((i % 4) - 1.5) * 4, 0, (Math.floor(i / 4) - 1) * 3.6);
+const socket = (n) =>
+  center(n >> 1).add(new T.Vector3(n % 2 ? 1 : -1, 0.1, 1.27));
+const palette = [0xee5959, 0x009f98, 0xe48316, 0x3855b8, 0x953ec1];
+let disposables = [];
+function mesh(geometry, color, pos, action) {
+  const material = new T.MeshStandardMaterial({ color });
+  const obj = new T.Mesh(geometry, material);
+  obj.position.copy(pos);
+  obj.userData.action = action;
+  layer.add(obj);
+  disposables.push(geometry, material);
+  return obj;
+}
+function box(x, y, z, color, pos, action) {
+  return mesh(new T.BoxGeometry(x, y, z), color, pos, action);
+}
+function label(str, pos) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 96;
+  const ctx = c.getContext("2d");
+  ctx.font = "bold 72px sans-serif";
+  ctx.fillStyle = "#11243e";
+  ctx.textAlign = "center";
+  ctx.fillText(str, 48, 73);
+  const map = new T.CanvasTexture(c);
+  const material = new T.SpriteMaterial({ map });
+  const obj = new T.Sprite(material);
+  obj.scale.setScalar(0.64);
+  obj.position.copy(pos);
+  layer.add(obj);
+  disposables.push(map, material);
+}
+function draw() {
+  layer.clear();
+  disposables.forEach((d) => d.dispose());
+  disposables = [];
+  const { lit, message, nets } = solve(data);
+  $("output").textContent = message;
+  $("#undo").disabled = !past.length;
+  $("#redo").disabled = !future.length;
+  $("#net").classList.toggle("active", internal);
+  Array.from($("nav").children).forEach((el, i) =>
+    el.classList.toggle("active", types[i] === placing),
+  );
+  $("#tip").textContent =
+    pending !== null
+      ? "接続先の穴を選択"
+      : moving || placing
+        ? "空き枠を選択"
+        : "部品を選択  /  穴から穴へ配線";
+  box(16.2, 0.44, 11, 0x8197ad, new T.Vector3(0, -0.32, 0));
+  for (let slot = 0; slot < 12; slot++) {
+    const p = data.parts.find((p) => p.slot === slot);
+    const pos = center(slot);
+    const action = () => choose(slot, p);
+    box(
+      3.91,
+      0.2,
+      3.51,
+      p && selected === p ? 0x81edda : 0xe0e9f1,
+      pos.clone().setY(-0.1),
+      action,
+    );
+    if (p && models[p.kind]) {
+      const model = models[p.kind].clone();
+      model.position.add(pos);
+      model.position.z -= 0.48;
+      model.rotation.y = (p.turn * Math.PI) / 2;
+      model.userData.action = action;
+      layer.add(model);
+      if (lit && p.kind === "led") {
+        const glow = mesh(
+          new T.SphereGeometry(0.57, 24, 16),
+          0x44ff55,
+          model.position.clone().add(new T.Vector3(0, 0.58, 0)),
+          action,
+        );
+        glow.material.emissive.setHex(0x44ff55);
+        const light = new T.PointLight(0x22ff66, 6, 3);
+        light.position.copy(glow.position);
+        layer.add(light);
+      }
+    }
+    for (let side = 0; side < 2; side++) {
+      const n = 2 * slot + side,
+        v = socket(n);
+      const color = palette[nets[n] % palette.length];
+      if (internal)
+        box(
+          0.56,
+          0.04,
+          0.99,
+          color,
+          v.clone().add(new T.Vector3(0, -0.07, -0.31)),
+          () => connect(n),
+        );
+      for (const offset of [0, -0.62]) {
+        mesh(
+          new T.CylinderGeometry(0.245, 0.245, 0.09, 24),
+          pending !== null && nets[pending] === nets[n] ? 0xffac23 : 0x152842,
+          v.clone().add(new T.Vector3(0, 0, offset)),
+          () => connect(n),
+        );
+      }
+      if (p)
+        label(
+          (p.kind === "battery" ? "+−" : p.kind === "led" ? "AK" : "12")[side],
+          v.clone().add(new T.Vector3(side ? 0.53 : -0.53, 0.18, -0.26)),
+        );
+    }
+  }
+  data.wires.forEach((wire, i) => {
+    const [a, b] = wire.map(socket);
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y = 1.2 + a.distanceTo(b) * 0.32;
+    const path = new T.QuadraticBezierCurve3(a, mid, b);
+    mesh(
+      new T.TubeGeometry(path, 36, 0.09, 10),
+      palette[i % 5],
+      new T.Vector3(),
+      () => change(() => data.wires.splice(i, 1)),
+    );
+  });
+  inspector();
+  render();
+}
+function choose(slot, p) {
+  if (!p && placing) {
+    const item = part(placing, slot);
+    change(() => {
+      data.parts.push(item);
+      selected = item;
+    });
+  } else if (!p && moving) {
+    const item = selected;
+    change(() => {
+      item.slot = slot;
+      selected = item;
+    });
+  } else {
+    reset();
+    selected = p;
+    draw();
+  }
+}
+function connect(n) {
+  if (pending === null) {
+    reset();
+    pending = n;
+    draw();
+    return;
+  }
+  const a = pending;
+  if (
+    a !== n &&
+    data.wires.length < 100 &&
+    !data.wires.some((w) => w.includes(a) && w.includes(n))
+  )
+    change(() => data.wires.push([a, n]));
+  else {
+    reset();
+    draw();
+  }
+}
+function inspector() {
+  const panel = $("section"),
+    p = selected;
+  panel.replaceChildren();
+  if (placing || moving || pending !== null) {
+    if (placing) panel.append(notes[types.indexOf(placing)]);
+    button(panel, "取消", () => {
+      reset();
+      draw();
+    });
+    return;
+  }
+  if (!p) {
+    panel.append("ドラッグで回転 · ピンチで拡大");
+    return;
+  }
+  const i = types.indexOf(p.kind);
+  panel.append(names[i] + " · " + notes[i]);
+  const edit = (fn) =>
+    change(() => {
+      fn();
+      selected = p;
+    });
+  if (i === 1)
+    button(
+      panel,
+      p.on ? "● ON" : "○ OFF",
+      () => edit(() => (p.on = !p.on)),
+      p.on,
+    );
+  if (i === 3) {
+    const select = document.createElement("select");
+    for (const r of [100, 330, 470, 1000])
+      select.add(new Option(r + " Ω", r, false, p.ohms === r));
+    select.onchange = () => edit(() => (p.ohms = Number(select.value)));
+    panel.append(select);
+  }
+  button(panel, "移動", () => {
+    moving = true;
+    draw();
+  });
+  button(panel, "↻ 90°", () => edit(() => (p.turn = (p.turn + 1) % 4)));
+  button(panel, "削除", () =>
+    change(() => data.parts.splice(data.parts.indexOf(p), 1)),
+  );
+}
+let start;
+canvas.addEventListener("pointerdown", (e) => (start = e.isPrimary ? e : null));
+canvas.addEventListener("pointerup", (e) => {
+  if (
+    !start ||
+    e.button ||
+    Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6
+  )
+    return;
+  const rect = canvas.getBoundingClientRect(),
+    ray = new T.Raycaster();
+  ray.setFromCamera(
+    {
+      x: ((e.clientX - rect.left) * 2) / rect.width - 1,
+      y: 1 - ((e.clientY - rect.top) * 2) / rect.height,
+    },
+    camera,
+  );
+  for (const hit of ray.intersectObjects(layer.children)) {
+    for (let obj = hit.object; obj; obj = obj.parent)
+      if (obj.userData.action) return obj.userData.action();
+  }
+  reset();
+  draw();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    reset();
+    draw();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    $(e.shiftKey ? "#redo" : "#undo").click();
+  }
+});
+const storage = $("#storage"),
+  input = $("input");
+$("#files").onclick = () => storage.showModal();
+$("#help").onclick = () => $("#guide").showModal();
+const key = "circuit-builder-v1";
+function restore(raw) {
+  const next = validate(JSON.parse(raw));
+  change(() => (data = next));
+}
+$("#save").onclick = () => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    storage.close();
+  } catch {
+    alert("保存できません");
+  }
+};
+$("#load").onclick = () => {
+  try {
+    restore(localStorage.getItem(key));
+    storage.close();
+  } catch {
+    alert("保存データがありません");
+  }
+};
+$("#download").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+  );
+  a.download = "circuit.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$("#upload").onclick = () => input.click();
+input.onchange = async () => {
+  try {
+    restore(await input.files[0].text());
+    storage.close();
+  } catch {
+    alert("読み込めない回路です");
+  } finally {
+    input.value = "";
+  }
+};
+draw();
+try {
+  if (!localStorage.getItem("guided")) {
+    $("#guide").showModal();
+    localStorage.setItem("guided", "1");
+  }
+} catch {}
