@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "retrieved_on": "2026-12-28",
+  "status": "visual_models_only",
+  "parts": [
+    {
+      "id": "battery",
+      "label_ja": "9V電池",
+      "source_url": "https://github.com/adafruit/Adafruit_CAD_Parts/blob/main/1321%20Battery%209V/1321%20Battery%209V.step",
+      "source_provider": "Adafruit Industries",
+      "license": "MIT",
+      "source_step": "source/battery.step",
+      "glb": "glb/battery.glb",
+      "step_sha256": "be0717e78c93fb059196e59a17c26cfd222940d852340920fa30cb141ae5c375",
+      "glb_sha256": "32e8062da5ecf4cdcbdab15d925c6c457a59e33878a647398630d0540d3ed91c",
+      "triangles": 22697,
+      "materials": 3,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        26.0,
+        48.302,
+        17.0
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "switch",
+      "label_ja": "タクタイルON/OFFスイッチ",
+      "source_url": "https://github.com/adafruit/Adafruit_CAD_Parts/blob/main/1092%20Tactile%20On%20Off%20Switch/1092%20Tactile%20On%20Off%20Switch.step",
+      "source_provider": "Adafruit Industries",
+      "license": "MIT",
+      "source_step": "source/switch.step",
+      "glb": "glb/switch.glb",
+      "step_sha256": "817afa9ed6bc3b2e4fd543eec066cc752dd8f597711cfd5d6f882db351da55cd",
+      "glb_sha256": "f1ea7d982f79c997c50101bc420be12109115b99f5b9f5f4e25d55b1310542a5",
+      "triangles": 1766,
+      "materials": 1,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        15.4,
+        18.2,
+        8.6
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "led",
+      "label_ja": "3mm LED（緑）",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/LED_THT.3dshapes/LED_D3.0mm_Green.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/led.step",
+      "glb": "glb/led.glb",
+      "step_sha256": "81224f128049d0bd39e0a62c2b64653cca43e6b04b149b4cf77fdb5679383351",
+      "glb_sha256": "b8995f6647ba4429b891d462b9198c02541a99f920b51a6788efef5b061fc163",
+      "triangles": 1499,
+      "materials": 2,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        3.4,
+        3.799,
+        10.8
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "resistor",
+      "label_ja": "アキシャル抵抗",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/Resistor_THT.3dshapes/R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/resistor.step",
+      "glb": "glb/resistor.glb",
+      "step_sha256": "46710ac36957e4073ef7e80153823ef7db1ea12932074cb71f43bc4b476a74dc",
+      "glb_sha256": "6cfc1bc996048d91831629d14ee8459f0f092b8f56c8082c88f77dd4d6dd9a83",
+      "triangles": 9306,
+      "materials": 2,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        8.219,
+        2.498,
+        5.5
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "capacitor",
+      "label_ja": "0805 コンデンサ",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/Capacitor_SMD.3dshapes/C_0805_2012Metric.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/capacitor.step",
+      "glb": "glb/capacitor.glb",
+      "step_sha256": "9a669c1a2f1ea25b88b401acef6efeaa80a067bd7da9db6993de719a7fbe155c",
+      "glb_sha256": "96ad9b8ddd8f716ac7fc6a92af51d97033f4959fa809297a603561b4c5d3cdeb",
+      "triangles": 812,
+      "materials": 2,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "diode",
+      "label_ja": "DO-35 ダイオード",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/Diode_THT.3dshapes/D_DO-35_SOD27_P7.62mm_Horizontal.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/diode.step",
+      "glb": "glb/diode.glb",
+      "step_sha256": "9704292191fcb13b3dfc88c1e572df18313ac20023bb230486c878d8dddfdb54",
+      "glb_sha256": "eb8481fe2998f0547c72ac075cd2a74147ee320439f8225923c7622bbb070639",
+      "triangles": 9316,
+      "materials": 3,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        8.119,
+        2.019,
+        5.01
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "potentiometer",
+      "label_ja": "3296W トリマーポテンショメータ",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/Potentiometer_THT.3dshapes/Potentiometer_Bourns_3296W_Vertical.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/potentiometer.step",
+      "glb": "glb/potentiometer.glb",
+      "step_sha256": "6840ef2119b907fb521c96fbec3b264341231a06f36ecb9ee71e11da5bfcab4a",
+      "glb_sha256": "801f526dea5e5a8677c5f70bdb37b1b0ee55a7e21d99a39815b0283ae1e99e12",
+      "triangles": 1090,
+      "materials": 3,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        9.53,
+        4.83,
+        17.07
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    },
+    {
+      "id": "jack",
+      "label_ja": "3.5mm ジャック",
+      "source_url": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/blob/8.0.9/Connector_Audio.3dshapes/Jack_3.5mm_CUI_SJ1-3523N_Horizontal.step",
+      "source_provider": "KiCad community and original authors (see source STEP headers)",
+      "license": "CC-BY-SA-4.0 (KiCad library exception; redistribution of collections does not qualify)",
+      "source_step": "source/jack.step",
+      "glb": "glb/jack.glb",
+      "step_sha256": "f9cea25624791cf43ebfdad331f426b4a31e0c96e3ee23bca2b255576ea421db",
+      "glb_sha256": "ecaac6745b59beadccae6d5a2f20f7d4032bb394a0a7e2a5c8307db30c104cb4",
+      "triangles": 2292,
+      "materials": 3,
+      "units": "metres",
+      "coordinate_system": "Y-up (root quaternion rotates STEP Z-up -90 degrees about X); canonical source origin preserved",
+      "mesh_bounds_dimensions_mm_source_zup": [
+        12.0,
+        14.3,
+        8.8
+      ],
+      "terminal_mapping_status": "unverified",
+      "electrical_model_status": "not_implemented"
+    }
+  ]
+}
