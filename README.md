@@ -107,7 +107,7 @@
   - [SparkFun KiCad Libraries](https://github.com/sparkfun/SparkFun-KiCad-Libraries)：実部品のシンボル・フットプリント・STEP。CC BY 4.0、個別の出典・条件を確認。[SparkFun 3D Models](https://github.com/sparkfun/3D_Models) は別途CC BY-SA 4.0。
   - [FreeCAD Parts Library](https://github.com/FreeCAD/FreeCAD-library)：電気部品・電子部品のカテゴリ。素材CC BY 3.0、作者帰属を保持。
   - [step.parts](https://www.step.parts/) ([GitHub](https://github.com/earthtojake/step.parts))：公開STEP素材の検索・API・GLBプレビューがあり、探索の入口に適する。第三者由来素材は各ライセンスに従う。プロジェクトコードのMITを素材の一律ライセンスとみなさない。
-- 現時点は候補調査のみ。個別モデルの取得・変換・実機検証は未実施。
+- 初回素材8種は [assets/parts](assets/parts/README.md) にSTEP原本＋GLB＋出典台帳を格納。3D読込みと寸法を確認済み。端子紐付け・実機動作・回路計算は未実装。
 
 **3D形状と電気的な意味を別管理する。** 3D上で端子が近く見えても、接続データがなければ電気的につながっていない扱いとする。ブレッドボード内部の同一ノードは部品定義で表現する。
 
