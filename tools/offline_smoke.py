@@ -1,0 +1,63 @@
+"""Exercise the actual download link, then test a detached offline copy."""
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import os
+import subprocess
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check(page, copy):
+    with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            page.get_by_text("作業台へ", exact=True).tap()
+            page.locator("#library").tap()
+            with page.expect_download() as download:
+                page.locator("#portable").tap()
+            download.value.save_as(copy)
+            assert copy.read_bytes() == Path("Circuit-Builder.html").read_bytes()
+        finally:
+            server.shutdown()
+
+    page.context.set_offline(True)
+    page.goto(copy.as_uri())
+    expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
+    if page.locator("#guide").is_visible():
+        page.get_by_text("作業台へ", exact=True).tap()
+    assert page.evaluate("document.documentElement.scrollWidth <= 390")
+    assert page.locator("main canvas").evaluate("c => !!c.getContext('webgl2')")
+    page.locator("#library").tap()
+    expect(page.locator("#book article svg")).to_have_count(8)
+    page.locator('#book a[href="#catalog"]').tap()
+    page.locator("#query").fill("112723")
+    expect(page.locator("#status")).to_contain_text("8.8", timeout=30000)
+    page.locator('header a[href="#index"]').tap()
+    page.wait_for_url(copy.as_uri() + "#index")
+    expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
+    assert len(page.context.pages) == 1
+
+
+if __name__ == "__main__":
+    os.chdir(Path(__file__).resolve().parents[1])
+    subprocess.run([sys.executable, "tools/mobile.py"], check=True)
+    with TemporaryDirectory() as folder, sync_playwright() as driver:
+        browser = driver.chromium.launch(
+            executable_path=os.environ.get("CHROME_BIN"),
+            args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        )
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844},
+                                    is_mobile=True, has_touch=True)
+            page.set_default_timeout(30000)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)[:300]))
+            check(page, Path(folder) / "offline.html")
+            assert not errors, errors
+            print("PASS: offline LED, 8 symbols, 3D search and return at 390px")
+        finally:
+            browser.close()

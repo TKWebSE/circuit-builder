@@ -23,7 +23,7 @@ const lessons = {
     "分解スライダーで左右の入力部を離し、中央の表示部との関係を観察しよう。",
   ],
 };
-const param = new URLSearchParams(location.search).get("model");
+const param = new URLSearchParams(window.mobileAssets ? location.hash.split("?")[1] : location.search).get("model");
 const model = Object.hasOwn(lessons, param) ? param : "sp";
 const sp = model === "sp",
   detached = model === "switch",
@@ -341,3 +341,8 @@ $("detail").textContent = detached
   ? "左右の操作部と中央の画面を比べよう。"
   : "ヒンジを軸に上面を動かしてみよう。";
 update();
+if (window.mobileAssets) {
+  for (const link of document.querySelectorAll("nav a[href^='?']")) {
+    link.href = "#systems" + link.getAttribute("href");
+  }
+}

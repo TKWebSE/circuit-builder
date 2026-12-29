@@ -24,11 +24,75 @@ test("open, reverse, short, observation and overload",()=>{
  led.turn=0;r.ohms=330;
  assert.equal(solve(d).lit,true);assert.equal(solve(d).fault,led.id);assert.match(solve(d).message,/21.2/);
  d.wires.push([8,9]);assert.equal(solve(d).fault,d.parts[0].id);
- d.wires.pop();d.parts.push(part("jack",0));d.wires.push([0,8]);assert.match(solve(d).message,/観察/);
+ d.wires.pop();d.parts.push(part("jack",0));d.wires.push([0,8],[1,9]);assert.match(solve(d).message,/観察/);
 });
 test("v2 JSON, v1 migration and invalid sockets",()=>{
  const d=sample();assert.deepEqual(validate(JSON.parse(JSON.stringify(d))),d);
  d.version=1;d.parts[3].turn=1;assert.equal(validate(d).parts[3].turn,0);
  d.wires.push([0,24]);assert.throws(()=>validate(d));
  assert.deepEqual(connectedNets(5,[[0,3]]),[3,1,2,3,4]);
+});
+
+import { definitions, lessonStep } from "./model.js";
+test("diagram terminals and guided current", () => {
+  for (const info of Object.values(definitions)) {
+    assert.equal(info.pins.length, 2);
+    assert.ok(info.symbol.startsWith("M"));
+  }
+  for (let i=0; i<4; i++) assert.match(solve(lessonStep(i)).message,/開回路/);
+  const d = lessonStep(4);
+  assert.deepEqual(solve(d).directions, [1,1,1,1]);
+  d.wires[2].reverse();
+  assert.deepEqual(solve(d).directions, [1,1,-1,1]);
+  d.wires.push([8,10]);
+  assert.deepEqual(solve(d).directions, [0,1,-1,1,0]);
+  assert.equal(solve(lessonStep(5)).lit, false);
+  assert.ok(solve(lessonStep(6)).current > 20);
+});
+test("floating loads draw no current", () => {
+  const d = sample();
+  d.parts.unshift(part("resistor", 0),part("led", 1));
+  d.wires.push([8,0],[1,3]);
+  assert.equal(solve(d).current,7000/470);
+  assert.equal(solve(d).ledId,d.parts.at(-1).id);
+  assert.deepEqual(solve(d).directions,[1,1,1,1,0,0]);
+});
+
+test("one loose observation pin does not suppress the powered loop", () => {
+  for (const kind of types.filter(k => !definitions[k].simulated)) {
+    for (const side of [0, 1]) {
+      const d = sample();
+      const expected = solve(d);
+      d.parts.push(part(kind, 0));
+      d.wires.push([side, 8]);
+      const state = solve(validate(JSON.parse(JSON.stringify(d))));
+      assert.equal(state.ledId, expected.ledId, kind);
+      assert.equal(state.current, expected.current, kind);
+      assert.equal(state.directions.at(-1), 0, kind);
+      d.parts[1].on = false;
+      assert.match(solve(d).message, /開回路/);
+      d.parts[1].on = true;
+      d.wires.push([1 - side, 9]);
+      assert.match(solve(d).message, /観察専用/);
+      assert.equal(solve(d).lit, false);
+      d.wires.push([8, 9]);
+      assert.match(solve(d).message, /短絡/);
+    }
+  }
+});
+
+test("dangling jumpers on observation terminals are not loads", () => {
+  for (const kind of types.filter(k => !definitions[k].simulated)) {
+    for (const side of [0, 1]) {
+      const d = sample();
+      d.parts.push(part(kind, 0));
+      d.wires.push([side, 8], [1-side, 2], [2, 3]);
+      assert.equal(solve(d).current, 7000/470);
+      assert.deepEqual(solve(d).directions.slice(-3), [0,0,0]);
+      d.wires.push([3, 9]);
+      assert.match(solve(d).message, /観察専用/);
+      d.wires.push([8,9]);
+      assert.match(solve(d).message, /短絡/);
+    }
+  }
 });

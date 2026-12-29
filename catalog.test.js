@@ -6,7 +6,7 @@ const read=name=>readFileSync("assets/sin1/"+name);
 const {parts}=JSON.parse(read("catalog.json"));
 test("catalog provenance and GLB bounds",()=>{
  assert.equal(new Set(parts.map(p=>p.id)).size,216);
- assert.equal(parts.filter(p=>p.preview).length,3);
+ assert.equal(parts.filter(p=>p.preview).length,4);
  assert.equal(parts.filter(p=>!p.codes.length).length,4);
  for(const p of parts){
   assert.ok(["A","B","C"].includes(p.grade)&&p.dimensions.length&&p.stl.length&&p.step.length);

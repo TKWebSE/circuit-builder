@@ -3,7 +3,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {viewer,$} from "./viewer.js";
 
 const root="assets/sin1/";
-const catalog=await (await fetch(root+"catalog.json")).json();
+const catalog=await (await fetch(window.mobileAssets?.[root+"catalog.json"] ?? root+"catalog.json")).json();
 const {scene,draw}=viewer();
 const loader=new GLTFLoader();
 const cache=new Map();
@@ -48,7 +48,7 @@ async function show(p){
  }
  $("status").textContent="読込中";
  try{
- if(!cache.has(p.id))cache.set(p.id,loader.loadAsync(root+preview.file).then(({scene:model})=>{
+ if(!cache.has(p.id))cache.set(p.id,loader.loadAsync(window.mobileAssets?.[root+preview.file] ?? root+preview.file).then(({scene:model})=>{
  const bounds=new T.Box3().setFromObject(model);
  model.position.sub(bounds.getCenter(new T.Vector3()));
  const frame=new T.Group();
