@@ -1,3 +1,5 @@
+import { installSources } from "./sources.js";
+installSources("systems");
 import { viewer, $ } from "./viewer.js";
 import { Vector3 } from "three";
 
@@ -62,7 +64,7 @@ const cpu = part(
 );
 const battery = part(
   box(1.65, 0.25, 0.74, 0x337dcc, -0.42, 0.11, center + 0.76),
-  "蓄電部 ｜ 電力を蓄え、使用時に供給します。",
+  "蓄電部 ｜ エネルギーを蓄え、電力を供給します。",
 );
 const speaker = part(
   disc(0.38, 0.19, 0x273143, width / 2 - 0.63, 0.12, center + 1.03),
@@ -207,14 +209,14 @@ const routes = {
   電力: [
     [battery, cpu, screen],
     "蓄電部 → 処理部・表示部",
-    "蓄えた電力を各ブロックに供給します。",
+    "蓄えたエネルギーで各部に電力を供給します。",
   ],
 };
 if (sp)
   routes["充電"] = [
     [inlet, charge, battery],
     "給電入力 → 充電制御 → 蓄電部",
-    "供給された電力を制御して蓄える流れです。",
+    "電力を制御し、エネルギーを蓄える流れです。",
   ];
 if (touch)
   routes["タッチ"] = [

@@ -1,3 +1,5 @@
+import { installSources } from "./sources.js";
+installSources("controller");
 import { viewer, $ } from "./viewer.js";
 import { connectedNets } from "./model.js";
 const { box, disc, draw } = viewer();

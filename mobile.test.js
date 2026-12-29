@@ -35,3 +35,8 @@ test("offline inventory, routes and hashes: " + format, () => {
   }
 });
 }
+
+test("portable build contains the evidence ledger", () => {
+  const { imports } = JSON.parse(generated.split('<script type="importmap">')[1].split('</script>')[0]);
+  assert.equal(Buffer.from(imports.sources.split(",")[1],"base64").toString(),readFileSync("sources.js","utf8").replace(/\r\n/g,"\n"));
+});

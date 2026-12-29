@@ -6,7 +6,7 @@ export const definitions = {
   battery: {
     name: "電池", icon: "±", pins: "+−", note: "直流 9 V", simulated: true,
     symbol: "M5 28H44M44 8V48M56 18V38M56 28H95",
-    lesson: "長い線が＋、短い線が−。回路の外側では電流は＋から−へ流れます。",
+    lesson: "長い線が＋、短い線が−。閉じた回路では電池の＋から負荷を通り−へ電流が流れます。",
   },
   switch: {
     name: "スイッチ", icon: "⏻", pins: "12", note: "接点の開閉", simulated: true,
@@ -14,7 +14,7 @@ export const definitions = {
     lesson: "記号は開いた状態。ONで端子1と2がつながり、OFFで電流が止まります。",
   },
   led: {
-    name: "LED", icon: "☀", pins: "AK", note: "順電圧 2 V · 上限 20 mA", simulated: true,
+    name: "LED", icon: "☀", pins: "AK", note: "模型の順電圧 2 V · 警告境界 20 mA", simulated: true,
     symbol: diode + "M57 12L70 2M64 2H70V8M72 18L85 8M79 8H85V14",
     lesson: "陽極Aから陰極Kへ。外向きの矢印は光です。180°回転すると逆向きになります。",
   },
@@ -237,11 +237,11 @@ export function solve({ parts, wires }) {
     node = node === a ? b : a;
   }
   if (edges.length) return result("未接続の負荷または並列回路");
-  if (reversed) return result("逆極性 • LED の A と K を確認",false,led.id);
+  if (reversed) return result("逆極性 • 消灯は安全を意味しません",false,led.id);
   if (!resistance) return result("抵抗なし • 過電流",false,led.id);
   const current = 7000 / resistance;
   const status = result(
-    (current > 20 ? "定格超過 • 点灯" : "LED 点灯") +
+    (current > 20 ? "模型の定格超過 • 点灯" : "LED 点灯") +
       " · " +
       current.toFixed(1) +
       " mA · A → K",

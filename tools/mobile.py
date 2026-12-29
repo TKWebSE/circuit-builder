@@ -25,6 +25,7 @@ def module(path):
         "../utils/BufferGeometryUtils.js": "geometry-utils",
         "./viewer.js": "viewer",
         "./model.js": "model",
+        "./sources.js": "sources",
     }.items():
         source = re.sub(r"""(from\s+['"])""" + re.escape(relative) + r"""(['"])""",
                         r"\g<1>" + alias + r"\2", source)
@@ -38,7 +39,7 @@ imports = {
 }
 for name in ("controls/OrbitControls.js", "loaders/GLTFLoader.js", "geometries/RoundedBoxGeometry.js"):
     imports["three/addons/" + name] = module(THREE / "examples/jsm" / name)
-for name in ("viewer", "model", "bench", "catalog", "cartridge", "handheld", "systems", "controller"):
+for name in ("sources", "viewer", "model", "bench", "catalog", "cartridge", "handheld", "systems", "controller"):
     imports[name] = module(name + ".js")
 
 resources = {}
