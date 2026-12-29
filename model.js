@@ -148,10 +148,13 @@ export function solve({ parts, wires }) {
   const all = parts;
   const sources = parts.filter(p => p.kind === "battery");
   const wired = new Set(wires.flat());
-  // Observation-only shapes have no electrical model. An unwired socket
-  // cannot close a DC path. Keep both-wired shapes for the unsupported warning.
+  // A jumper ending in an empty strip is still an open end. Count actual
+  // virtual terminals on each collapsed net, not jumper endpoints. Keep
+  // two occupied ends (including a shunt) for conservative diagnostics.
+  const occupancy = Array(nets.length).fill(0);
+  for (const p of all) pins(p).forEach(n => occupancy[n]++);
   const candidates = all.filter(p => definitions[p.kind].simulated ||
-    (wired.has(2 * p.slot) && wired.has(2 * p.slot + 1)));
+    pins(p).every(n => occupancy[n] > 1));
   const connected = sources.filter(p => wired.has(2*p.slot) || wired.has(2*p.slot+1));
   const seed = connected.length ? connected : sources.slice(0,1);
   const reachable = new Set(seed.flatMap(pins));

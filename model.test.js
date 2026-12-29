@@ -80,3 +80,19 @@ test("one loose observation pin does not suppress the powered loop", () => {
     }
   }
 });
+
+test("dangling jumpers on observation terminals are not loads", () => {
+  for (const kind of types.filter(k => !definitions[k].simulated)) {
+    for (const side of [0, 1]) {
+      const d = sample();
+      d.parts.push(part(kind, 0));
+      d.wires.push([side, 8], [1-side, 2], [2, 3]);
+      assert.equal(solve(d).current, 7000/470);
+      assert.deepEqual(solve(d).directions.slice(-3), [0,0,0]);
+      d.wires.push([3, 9]);
+      assert.match(solve(d).message, /観察専用/);
+      d.wires.push([8,9]);
+      assert.match(solve(d).message, /短絡/);
+    }
+  }
+});

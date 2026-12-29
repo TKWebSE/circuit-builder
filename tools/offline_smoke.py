@@ -4,6 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import os
+import subprocess
+import sys
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -41,6 +43,8 @@ def check(page, copy):
 
 
 if __name__ == "__main__":
+    os.chdir(Path(__file__).resolve().parents[1])
+    subprocess.run([sys.executable, "tools/mobile.py"], check=True)
     with TemporaryDirectory() as folder, sync_playwright() as driver:
         browser = driver.chromium.launch(
             executable_path=os.environ.get("CHROME_BIN"),

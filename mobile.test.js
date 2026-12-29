@@ -4,10 +4,12 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 
-test("offline package includes the lesson routes and only inventoried models", () => {
-  execFileSync("python3", ["tools/mobile.py"]);
-  const html = readFileSync("Circuit-Builder.html", "utf8");
-  const [pages, assets] = JSON.parse(html.split("const [pages,assets]=")[1].split(";\nconst current")[0]);
+execFileSync(process.platform === "win32" ? "python" : "python3", ["tools/mobile.py"]);
+const generated = readFileSync("Circuit-Builder.html", "utf8");
+for (const [format, newline] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
+test("offline inventory, routes and hashes: " + format, () => {
+  const html = generated.replace(/\r?\n/g, newline);
+  const [pages, assets] = JSON.parse(html.split("const [pages,assets]=")[1].split(/;\r?\nconst current/)[0]);
   assert.equal(Object.keys(pages).length, 7);
   assert.match(pages.index, /href="#catalog"/);
   assert.doesNotMatch(pages.index, /href="#catalog"[^>]*target=/);
@@ -32,3 +34,4 @@ test("offline package includes the lesson routes and only inventoried models", (
     assert.equal(createHash("sha256").update(decode(file)).digest("hex"), hash);
   }
 });
+}
