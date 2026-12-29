@@ -1,3 +1,5 @@
+import { installSources } from "./sources.js";
+installSources("catalog");
 import * as T from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {viewer,$} from "./viewer.js";

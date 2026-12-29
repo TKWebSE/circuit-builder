@@ -1,3 +1,5 @@
+import { installSources } from "./sources.js";
+installSources("cartridge");
 import { viewer, $ } from "./viewer.js";
 const { box, disc, draw } = viewer();
 const cover = "ケース表 ｜ 収納時も内部が見えるよう半透明で表示。";
@@ -64,7 +66,7 @@ const battery = disc(
   2.6,
   0.23,
   0.82,
-  "バックアップ電池 ｜ この例では電源オフ時も RAM の内容を保持。",
+  "バックアップ電池 ｜ 補助電源でRAMを保持する例。模型は再読込で消えます。",
 );
 for (let i = 0; i < 24; i++)
   box(

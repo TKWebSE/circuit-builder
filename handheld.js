@@ -1,3 +1,5 @@
+import { installSources } from "./sources.js";
+installSources("handheld");
 import { viewer, $ } from "./viewer.js";
 import { Vector3 } from "three";
 const { box, disc, draw } = viewer(14);
