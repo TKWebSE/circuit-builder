@@ -24,7 +24,7 @@ def check(page, copy):
 
     page.context.set_offline(True)
     page.goto(copy.as_uri())
-    expect(page.locator("output")).to_contain_text("14.9 mA", timeout=30000)
+    expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     if page.locator("#guide").is_visible():
         page.get_by_text("作業台へ", exact=True).tap()
     assert page.evaluate("document.documentElement.scrollWidth <= 390")
@@ -35,7 +35,8 @@ def check(page, copy):
     page.locator("#query").fill("112723")
     expect(page.locator("#status")).to_contain_text("8.8", timeout=30000)
     page.locator('header a[href="#index"]').tap()
-    expect(page.locator("output")).to_contain_text("14.9 mA", timeout=30000)
+    page.wait_for_url("**#index")
+    expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     assert len(page.context.pages) == 1
 
 
