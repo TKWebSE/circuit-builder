@@ -543,8 +543,8 @@ input.onchange = async () => {
 };
 draw();
 try {
-  if (!localStorage.getItem("guided")) {
-    $("#guide").showModal();
+  if (!localStorage.getItem("guided") && selected) {
+    $("#quests").showModal();
     localStorage.setItem("guided", "1");
   }
 } catch {}
@@ -656,6 +656,24 @@ $("#proceed").onclick = () => {
   location.assign(url);
 };
 
+const quests = $("#quests");
+$("#openQuests").onclick = () => quests.showModal();
+$("#benchEntry").onclick = () => quests.close();
+$("#bookEntry").onclick = () => {
+  quests.close();
+  $("#library").click();
+};
+const previewKey = "led-preview-v1";
+let previewIndex = 0;
+try {
+  const saved = Number(localStorage.getItem(previewKey));
+  if (Number.isInteger(saved) && saved >= 0 && saved <= 6) previewIndex = saved;
+} catch {}
+function previewLabel() {
+  $("#startLesson").textContent = previewIndex === 6 ? "見本を再生（観察済み）" :
+    previewIndex ? "見本の続き ・ " + (previewIndex + 1) + "/7" : "見本を見る ・ 7ステップ";
+}
+previewLabel();
 const steps = [
   "電池・スイッチ・抵抗・LEDの位置を確認。まだ配線はありません。",
   "電池の＋からスイッチの左へ。回路は開いたままです。",
@@ -667,6 +685,9 @@ const steps = [
 ];
 function showStep(index) {
   training.index = index;
+  previewIndex = index;
+  previewLabel();
+  try { localStorage.setItem(previewKey, String(index)); } catch {}
   data = lessonStep(index);
   $("#instruction").textContent = (index + 1) + "/" + steps.length + "　" + steps[index];
   $("#backStep").disabled = index === 0;
@@ -674,13 +695,13 @@ function showStep(index) {
   draw();
 }
 $("#startLesson").onclick = () => {
-  $("#guide").close();
+  $("#quests").close();
   training = { data, selected };
   reset();
   document.body.classList.add("training");
   $("#lesson").hidden = false;
   home();
-  showStep(0);
+  showStep(previewIndex === 6 ? 0 : previewIndex);
 };
 $("#backStep").onclick = () => showStep(training.index - 1);
 $("#nextStep").onclick = () => showStep(training.index + 1);
