@@ -148,18 +148,22 @@ export function solve({ parts, wires }) {
   const all = parts;
   const sources = parts.filter(p => p.kind === "battery");
   const wired = new Set(wires.flat());
+  // Observation-only shapes have no electrical model. An unwired socket
+  // cannot close a DC path. Keep both-wired shapes for the unsupported warning.
+  const candidates = all.filter(p => definitions[p.kind].simulated ||
+    (wired.has(2 * p.slot) && wired.has(2 * p.slot + 1)));
   const connected = sources.filter(p => wired.has(2*p.slot) || wired.has(2*p.slot+1));
   const seed = connected.length ? connected : sources.slice(0,1);
   const reachable = new Set(seed.flatMap(pins));
   let previous;
   do {
     previous = reachable.size;
-    for (const p of all) {
+    for (const p of candidates) {
       const pair = pins(p);
       if (pair.some(n => reachable.has(n))) pair.forEach(n => reachable.add(n));
     }
   } while (previous !== reachable.size);
-  parts = all.filter(p => pins(p).some(n => reachable.has(n)));
+  parts = candidates.filter(p => pins(p).some(n => reachable.has(n)));
   // Peel floating load ends. Keep the untrimmed graph for open-circuit
   // diagnostics when there is no path between the two supply terminals.
   if (seed.length === 1) {

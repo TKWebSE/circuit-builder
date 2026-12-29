@@ -24,7 +24,7 @@ test("open, reverse, short, observation and overload",()=>{
  led.turn=0;r.ohms=330;
  assert.equal(solve(d).lit,true);assert.equal(solve(d).fault,led.id);assert.match(solve(d).message,/21.2/);
  d.wires.push([8,9]);assert.equal(solve(d).fault,d.parts[0].id);
- d.wires.pop();d.parts.push(part("jack",0));d.wires.push([0,8]);assert.match(solve(d).message,/観察/);
+ d.wires.pop();d.parts.push(part("jack",0));d.wires.push([0,8],[1,9]);assert.match(solve(d).message,/観察/);
 });
 test("v2 JSON, v1 migration and invalid sockets",()=>{
  const d=sample();assert.deepEqual(validate(JSON.parse(JSON.stringify(d))),d);
@@ -56,4 +56,27 @@ test("floating loads draw no current", () => {
   assert.equal(solve(d).current,7000/470);
   assert.equal(solve(d).ledId,d.parts.at(-1).id);
   assert.deepEqual(solve(d).directions,[1,1,1,1,0,0]);
+});
+
+test("one loose observation pin does not suppress the powered loop", () => {
+  for (const kind of types.filter(k => !definitions[k].simulated)) {
+    for (const side of [0, 1]) {
+      const d = sample();
+      const expected = solve(d);
+      d.parts.push(part(kind, 0));
+      d.wires.push([side, 8]);
+      const state = solve(validate(JSON.parse(JSON.stringify(d))));
+      assert.equal(state.ledId, expected.ledId, kind);
+      assert.equal(state.current, expected.current, kind);
+      assert.equal(state.directions.at(-1), 0, kind);
+      d.parts[1].on = false;
+      assert.match(solve(d).message, /開回路/);
+      d.parts[1].on = true;
+      d.wires.push([1 - side, 9]);
+      assert.match(solve(d).message, /観察専用/);
+      assert.equal(solve(d).lit, false);
+      d.wires.push([8, 9]);
+      assert.match(solve(d).message, /短絡/);
+    }
+  }
 });
