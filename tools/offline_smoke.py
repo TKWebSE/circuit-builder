@@ -35,7 +35,7 @@ def check(page, copy):
     page.locator("#query").fill("112723")
     expect(page.locator("#status")).to_contain_text("8.8", timeout=30000)
     page.locator('header a[href="#index"]').tap()
-    page.wait_for_url("**#index")
+    page.wait_for_url(copy.as_uri() + "#index")
     expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     assert len(page.context.pages) == 1
 
