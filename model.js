@@ -237,14 +237,15 @@ export function solve({ parts, wires }) {
     node = node === a ? b : a;
   }
   if (edges.length) return result("未接続の負荷または並列回路");
-  if (reversed) return result("逆極性 • 消灯は安全を意味しません",false,led.id);
+  if (reversed) return result("逆極性 • 逆電圧の恐れ（模型9 V、比較例の絶対最大5 V）消灯は安全を意味しません",false,led.id);
   if (!resistance) return result("抵抗なし • 過電流",false,led.id);
   const current = 7000 / resistance;
   const status = result(
-    (current > 20 ? "模型の定格超過 • 点灯" : "LED 点灯") +
+    (current > 20 ? "模型の警告境界20 mAを超過 • 点灯" : "LED 点灯") +
       " · " +
       current.toFixed(1) +
-      " mA · A → K",
+      " mA · A → K · 抵抗合計 " + (7 * current / 1000).toFixed(2) + " W" +
+      (resistance === 100 ? "（比較例の0.25 W超過）" : ""),
     true, current > 20 ? led.id : null,
   );
   return { ...status, current, directions: wireFlow(parts, wires, batteries[0]) };

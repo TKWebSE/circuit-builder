@@ -96,3 +96,16 @@ test("dangling jumpers on observation terminals are not loads", () => {
     }
   }
 });
+
+test("distinguish reverse limit, model warning and total resistor power",()=>{
+  const d=sample();
+  for(const [ohms,power] of [[100,"0.49"],[330,"0.15"],[470,"0.10"],[1000,"0.05"]]){
+    d.parts[2].ohms=ohms;
+    const {message}=solve(d);
+    assert.ok(message.includes(power+" W"));
+    assert.equal(message.includes("警告境界"),ohms<350);
+    assert.equal(message.includes("0.25 W"),ohms===100);
+  }
+  d.parts[3].turn=2;
+  assert.match(solve(d).message,/逆極性.*9 V.*絶対最大5 V/);
+});
