@@ -29,6 +29,9 @@ def check(page, copy):
     expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     if page.locator("#quests").is_visible():
         page.get_by_text("作業台へ", exact=True).tap()
+    # Make the free build distinguishable from the completed exercise.
+    page.get_by_role("button", name="● ON", exact=True).tap()
+    expect(page.locator("footer output")).to_contain_text("開回路")
     page.locator("#openQuests").tap()
     page.locator("#practice").tap()
     expect(page.locator("#openQuests")).to_be_hidden()
@@ -39,7 +42,7 @@ def check(page, copy):
     page.locator("#previous").tap()
     expect(page.locator("#goal")).to_contain_text("LED")
     page.locator("#finish").tap()
-    expect(page.locator("footer output")).to_contain_text("14.9 mA")
+    expect(page.locator("footer output")).to_contain_text("開回路")
     page.locator("#openQuests").tap()
     page.locator("#practice").tap()
     for _ in range(4):
@@ -53,6 +56,9 @@ def check(page, copy):
     expect(page.locator("#goal")).to_contain_text("点灯成功")
     expect(page.locator("footer output")).to_contain_text("14.9 mA")
     page.locator("#finish").tap()
+    expect(page.locator("footer output")).to_contain_text("開回路")
+    page.locator("#undo").tap()
+    expect(page.locator("footer output")).to_contain_text("14.9 mA")
     assert page.evaluate("document.documentElement.scrollWidth <= 390")
     assert page.locator("main canvas").evaluate("c => !!c.getContext('webgl2')")
     page.get_by_role("button", name="教材の根拠と制約").tap()
