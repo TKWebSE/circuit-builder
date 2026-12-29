@@ -27,7 +27,7 @@ def check(page, copy):
     page.context.set_offline(True)
     page.goto(copy.as_uri())
     expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
-    if page.locator("#guide").is_visible():
+    if page.locator("#quests").is_visible():
         page.get_by_text("作業台へ", exact=True).tap()
     assert page.evaluate("document.documentElement.scrollWidth <= 390")
     assert page.locator("main canvas").evaluate("c => !!c.getContext('webgl2')")

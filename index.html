@@ -157,9 +157,22 @@
     #book article{overflow-wrap:anywhere}
     body.training nav, body.training section, body.training footer div, body.training header div{display:none}
     #proceed{margin-top:8px}
+  
+    #quests{width:min(780px,96vw);padding:clamp(14px,3vw,32px);line-height:1.55}
+    #quests h2{font-size:25px;margin:0 0 14px}
+    #quests h3{margin:0;font-size:18px}
+    #quests article{padding:18px;border-radius:16px;background:#203650;display:flex;flex-direction:column}
+    #quests article:first-child{background:linear-gradient(145deg,#125052,#1b3446)}
+    #quests article p{flex:1;font-size:15px}
+    #quests article a{text-align:center;line-height:44px}
+    #quests article svg{width:100%;height:80px;color:#86f4de;margin-bottom:10px}
+    #cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    #quests menu{display:flex;gap:8px;padding:0;margin-bottom:0}
+    #openQuests,#startLesson{background:#7ff2d7;color:#092336;font-weight:bold;font-size:16px}
+    @media(max-width:580px){#cards{grid-template-columns:1fr}#quests article{padding:12px}#quests article svg{height:50px}#quests article p{margin:6px 0}}
   </style>
   <header>
-    <strong><b>⚡</b> Circuit Builder</strong>
+    <strong><b>⚡</b> Circuit Builder</strong><button id="openQuests">クエスト</button>
     <div>
       <a href="controller.html">入力教材</a>
       <button id="undo" aria-label="戻す">↶</button>
@@ -207,9 +220,32 @@
     <h3>部品図鑑</h3>
     <a id="portable" href="Circuit-Builder.html" download>スマホ用HTMLを保存（約5 MB）</a>
     <small id="offlineNote">ファイルを端末に移してブラウザで開けます。回路は別途JSONで保存してください。</small><p><a href="catalog.html" >観察用カタログ 216種 →</a></p>観察用カタログは sin1’s studio の CC BY 4.0 素材です。非公式・実寸未確認。<br>記号の下は回転前の仮想端子（左・右）です。外観の脚との対応は未確認です。仮想端子は選択欄の左右ボタンでも配線できます。</dialog>
+  <dialog id="quests" aria-labelledby="questTitle">
+    <h2 id="questTitle">電子工作クエスト</h2>
+    <div id="cards">
+      <article>
+        <svg viewBox="0 0 160 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M70 53v19m20-19v19M80 4v7M45 14l8 8m62-8-8 8"/>
+          <path fill="#ffcb68" stroke="#ffe7af" d="M62 53V37a18 18 0 0 1 36 0v16Z"/>
+        </svg>
+        <b>01 ・ おすすめ</b><h3>LEDを光らせよう</h3>
+        <p>電流が一周する道を追って、抵抗とスイッチの役割を調べます。</p>
+        <button id="startLesson">見本を見る</button>
+      </article>
+      <article>
+        <svg viewBox="0 0 160 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M54 16h52Q126 16 132 58Q134 82 107 56H53Q26 82 28 58Q34 16 54 16ZM49 36h20M59 26v20"/>
+          <circle cx="98" cy="40" r="4" fill="#ffc274"/><circle cx="111" cy="31" r="4"/>
+        </svg>
+        <b>02 ・ 3D観察</b><h3>入力のしくみ</h3>
+        <p>ボタンの接点とスティックを動かして、信号が届くまでを追います。</p>
+        <a href="controller.html">入力教材を開く →</a>
+      </article>
+    </div>
+    <menu><button id="benchEntry">作業台へ</button><button id="bookEntry">部品図鑑</button></menu>
+  </dialog>
   <dialog id="guide">
-    <button id="startLesson">7ステップでLED回路を作る</button>
-    <p>例を順に表示します。練習を終えると元の作業に戻ります。</p>
+    <h2>作業台の使い方</h2>
     <b>01　光を消してみよう</b>
     <p>
       LED
@@ -233,7 +269,7 @@
         >素材・出典</a
       ></small
     >
-    <p><button onclick="this.closest('dialog').close()">作業台へ</button></p>
+    <p><button onclick="this.closest('dialog').close()">閉じる</button></p>
   </dialog>
   <script type="importmap">
     {
