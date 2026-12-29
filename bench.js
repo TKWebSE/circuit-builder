@@ -91,7 +91,7 @@ try {
     sessionStorage.removeItem(draftKey);
   }
 } catch { /* Private file viewers can deny storage. */ }
-let training = null;
+let training = null, exercise = null;
 const past = [],
   future = [];
 let selectedWire = null;
@@ -202,7 +202,7 @@ function draw() {
   Array.from($("nav").children).forEach((el, i) =>
     el.classList.toggle("active", types[i] === placing),
   );
-  $("#tip").textContent = training ? "観察中 · ドラッグで回転" :
+  $("#tip").textContent = exercise ? "黄色が目印 ・ 仮想端子のみ" : training ? "観察中 · ドラッグで回転" :
     pending !== null
       ? "接続先の穴を選択"
       : moving || placing
@@ -213,7 +213,7 @@ function draw() {
     const p = data.parts.find((p) => p.slot === slot);
     const pos = center(slot);
     const action = () => choose(slot, p);
-    box(
+    const tile = box(
       3.91,
       0.2,
       3.51,
@@ -221,6 +221,8 @@ function draw() {
       pos.clone().setY(-0.1),
       action,
     );
+    tile.userData.slot = slot;
+    if (exercise && goal()?.slot === slot) tile.material.color.setHex(0xffd160);
     if (p && models[p.kind]) {
       const model = models[p.kind].clone();
       model.position.add(pos);
@@ -262,7 +264,7 @@ function draw() {
     for (let side = 0; side < 2; side++) {
       const n = 2 * slot + side,
         v = socket(n);
-      const color = palette[nets[n]];
+      const color = exercise && goal()?.pair ? (goal().pair.includes(n) ? 0xffd160 : 0x597188) : palette[nets[n]];
       if (internal)
         label(
           String(nets[n] + 1),
@@ -278,12 +280,13 @@ function draw() {
           () => connect(n),
         );
       for (const offset of [0, -0.62]) {
-        mesh(
+        const hole = mesh(
           new T.CylinderGeometry(0.245, 0.245, 0.09, 24),
           pending !== null && nets[pending] === nets[n] ? 0xffac23 : color,
           v.clone().add(new T.Vector3(0, 0, offset)),
           () => connect(n),
-        ).userData.socket = true;
+        );
+        Object.assign(hole.userData,{socket:true, pin:n});
       }
       if (p)
         label(
@@ -453,23 +456,15 @@ function inspector(nets) {
 let start;
 canvas.addEventListener("pointerdown", (e) => (start = e.isPrimary ? e : null));
 canvas.addEventListener("pointerup", (e) => {
-  if (training) return;
+  if (training && !exercise) return;
   if (
     !start ||
     e.button ||
     Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6
   )
     return;
-  const rect = canvas.getBoundingClientRect(),
-    ray = new T.Raycaster();
-  ray.setFromCamera(
-    {
-      x: ((e.clientX - rect.left) * 2) / rect.width - 1,
-      y: 1 - ((e.clientY - rect.top) * 2) / rect.height,
-    },
-    camera,
-  );
-  const hits = ray.intersectObjects(layer.children);
+  if (exercise) return attemptAt(e);
+  const hits = intersections(e);
   // Skip only jumper geometry when a socket is directly underneath.
   // A closer solid model always terminates the search.
   let wire;
@@ -711,4 +706,161 @@ $("#endLesson").onclick = () => {
   document.body.classList.remove("training");
   $("#lesson").hidden = true;
   draw();
+};
+
+function intersections(e) {
+  const rect = canvas.getBoundingClientRect(),
+    ray = new T.Raycaster();
+  ray.setFromCamera(
+    {
+      x: ((e.clientX - rect.left) * 2) / rect.width - 1,
+      y: 1 - ((e.clientY - rect.top) * 2) / rect.height,
+    },
+    camera,
+  );
+  return ray.intersectObjects(layer.children);
+}
+
+// Progress is a prefix of accepted actions. Never store or mutate a free build here.
+const tasks = [
+  {step:1, kind:"led", slot:7, why:"光る部品です。白いブレッドボードは穴を線でつなぎます。PCBは導体のパターンを使います。"},
+  {step:2, kind:"battery", slot:4, why:"電圧を与える電源です。この模型では9 Vとします。"},
+  {step:3, kind:"switch", slot:5, why:"道を開いたり閉じたりします。最初はOFFです。"},
+  {step:4, kind:"resistor", slot:6, why:"電流を抑えるために470 Ωの抵抗を使います。"},
+  {step:5, pair:[8,10], why:"電池の＋からスイッチまで線を引きます。"},
+  {step:5, pair:[11,12], why:"スイッチの反対側と抵抗をつなぎます。"},
+  {step:6, pair:[13,14], why:"抵抗からLEDの陽極Aへ。まだ電流は流れません。"},
+  {step:6, pair:[15,9], why:"陰極Kから電池の−へ戻る道を作ります。"},
+  {step:7, why:"スイッチを閉じると、電流が一周できるでしょうか？"}
+];
+const progressKey = "led-practice-v1";
+let completed = 0;
+try {
+  const count = Number(localStorage.getItem(progressKey));
+  if (Number.isInteger(count) && count >= 0 && count <= tasks.length) completed = count;
+} catch {}
+function practiceLabel(){
+  $("#practice").textContent = completed === tasks.length ? "達成済み ・ もう一度" :
+    completed ? "続きから ・ " + tasks[completed].step + "/7" : "空から作る ・ 7ステップ";
+}
+practiceLabel();
+const goal = () => tasks[completed];
+const hint = message => $("#feedback").textContent = message;
+function pinName(n){
+  const p = data.parts.find(p=>p.slot === Math.floor(n/2));
+  return definitions[p.kind].name + " " + definitions[p.kind].pins[n%2];
+}
+function refreshTask(count){
+  completed = count;
+  reset();
+  data = {version:2,parts:[],wires:[]};
+  for(const t of tasks.slice(0,count)){
+    if(t.kind) data.parts.push({...part(t.kind,t.slot),on:t.kind !== "switch"});
+    else if(t.pair) data.wires.push([...t.pair]);
+    else data.parts.find(p=>p.kind==="switch").on = true;
+  }
+  practiceLabel();
+  const t = goal();
+  const actions = $("#actions");
+  actions.replaceChildren();
+  $("#previous").disabled = !count;
+  $("#phase").textContent = t ? "LED  /  " + t.step + " of 7" : "LED  /  7 of 7";
+  hint("");
+  if(t?.kind){
+    const name = definitions[t.kind].name;
+    $("#goal").textContent = name + "を選ぼう";
+    const pick = button(actions,name,()=>{
+      placing = t.kind;
+      pick.classList.add("active");
+      hint("黄色の枠をタップ、または配置ボタンへ。");
+    });
+    pick.id = "pick";
+    enableDrop(pick,t.kind);
+    button(actions,"枠" + (t.slot+1) + "に置く",()=>placeAt(t.slot)).id="place";
+    hint("部品を黄色の枠へドラッグ、または順に選択。");
+  } else if(t?.pair){
+    $("#goal").textContent = "黄色い穴をつなごう";
+    for(const n of t.pair) button(actions,pinName(n),()=>joinAt(n));
+    hint("穴または端子ボタンを2つ選択。");
+  } else if(t){
+    $("#goal").textContent = "点灯を確かめよう";
+    button(actions,"スイッチをON",()=>refreshTask(count+1));
+  } else {
+    $("#goal").textContent = solve(data).lit ? "点灯成功！" : "接続を確認してください";
+    button(actions,"OFFに戻す",()=>refreshTask(count-1));
+  }
+  $("#why").textContent = t?.why ?? "模型では (9 − 2) V ÷ 470 Ω ≈ 14.9 mA。金色の矢印を追ってみよう。実物の端子・安全性は未確認です。";
+  try { localStorage.setItem(progressKey,String(count)); }
+  catch { hint($("#feedback").textContent + " 進捗はこの画面内のみ。"); }
+  draw();
+  actions.firstElementChild.focus({preventScroll:true});
+}
+function placeAt(slot){
+  if(placing !== goal().kind) return hint("先に部品ボタンを選んでください。");
+  if(slot !== goal().slot) return hint("そこは別の枠です。黄色い枠へもう一度。");
+  refreshTask(completed+1);
+}
+function joinAt(pin){
+  if(!goal().pair.includes(pin)) return hint("今回の接続先は黄色い穴です。");
+  if(pending === null || pending === pin){
+    pending = pending === pin ? null : pin;
+    [...$("#actions").children].forEach((b,i)=>b.classList.toggle("active",goal().pair[i]===pending));
+    hint(pending === null ? "選択を解除しました。" : pinName(pin)+" を選択。もう一方へ。");
+    draw();
+    return;
+  }
+  refreshTask(completed+1);
+}
+function attemptAt(e){
+  const target = intersections(e).find(hit=>!hit.object.isSprite && !hit.object.userData.wire)?.object.userData;
+  if(goal()?.kind) placeAt(target?.slot ?? Math.floor(target?.pin/2));
+  else if(goal()?.pair) joinAt(target?.pin);
+}
+function enableDrop(pick,kind){
+  let ghost;
+  function clear(){
+    ghost?.remove();
+    ghost = null;
+  }
+  pick.onpointerdown = e=>{
+    if(!e.isPrimary || e.button) return;
+    pick.setPointerCapture(e.pointerId);
+    placing = kind;
+  };
+  pick.onpointermove = e=>{
+    if(!pick.hasPointerCapture(e.pointerId)) return;
+    if(!ghost){
+      ghost = document.createElement("span");
+      ghost.className = "ghost";
+      ghost.textContent = pick.textContent;
+      document.body.append(ghost);
+    }
+    ghost.style.left = e.clientX+"px";
+    ghost.style.top = e.clientY+"px";
+  };
+  pick.onpointerup = e=>{
+    if(!pick.hasPointerCapture(e.pointerId)) return;
+    clear();
+    if(document.elementFromPoint(e.clientX,e.clientY)===canvas) attemptAt(e);
+  };
+  pick.onlostpointercapture = pick.onpointercancel = clear;
+}
+$("#practice").onclick = ()=>{
+  quests.close();
+  exercise = training = {data,selected,internal,placing,pending,selectedWire,moving};
+  internal = false;
+  document.body.classList.add("training","practice");
+  $("#task").hidden = false;
+  home();
+  refreshTask(completed === tasks.length ? 0 : completed);
+};
+$("#previous").onclick = ()=>refreshTask(completed-1);
+$("#retry").onclick = ()=>refreshTask(0);
+$("#finish").onclick = ()=>{
+  ({data,selected,internal,placing,pending,selectedWire,moving} = exercise);
+  exercise = training = null;
+  document.body.classList.remove("training","practice");
+  $("#task").hidden = true;
+  draw();
+  $("#openQuests").focus();
 };
