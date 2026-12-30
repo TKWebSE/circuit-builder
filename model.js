@@ -222,6 +222,7 @@ export function solve({ parts, wires }) {
   if (edges.filter((p) => p.kind === "led").length !== 1)
     return result("LED を1個置いてください");
   // Accept only one series path consuming every load.
+  const resistors = edges.filter(p => p.kind === "resistor");
   let node = start,
     resistance = 0,
     reversed = false;
@@ -239,13 +240,19 @@ export function solve({ parts, wires }) {
   if (edges.length) return result("未接続の負荷または並列回路");
   if (reversed) return result("逆極性 • 逆電圧の恐れ（模型9 V、比較例の絶対最大5 V）消灯は安全を意味しません",false,led.id);
   if (!resistance) return result("抵抗なし • 過電流",false,led.id);
-  const current = 7000 / resistance;
+  const voltage = 7;
+  const current = voltage * 1000 / resistance;
+  const totalWatts = voltage ** 2 / resistance;
+  // P_i = I² R_i. Compare before rounding and only on the active series path.
+  const exceedsExample = resistors.some(p =>
+    voltage ** 2 * p.ohms / resistance ** 2 > 0.25
+  );
   const status = result(
     (current > 20 ? "模型の警告境界20 mAを超過 • 点灯" : "LED 点灯") +
       " · " +
       current.toFixed(1) +
-      " mA · A → K · 抵抗合計 " + (7 * current / 1000).toFixed(2) + " W" +
-      (resistance === 100 ? "（比較例の0.25 W超過）" : ""),
+      " mA · A → K · 抵抗合計 " + totalWatts.toFixed(2) + " W" +
+      (exceedsExample ? "（1本あたりの仮定0.25 W超過）" : ""),
     true, current > 20 ? led.id : null,
   );
   return { ...status, current, directions: wireFlow(parts, wires, batteries[0]) };

@@ -10,6 +10,39 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_warnings(page, capture=None):
+    import json
+    page.locator("#files").tap()
+    with page.expect_download() as saved:
+        page.locator("#download").tap()
+    circuit = json.loads(saved.value.path().read_text(encoding="utf-8"))
+    for name, marker in [("power", "0.25 W超過"), ("reverse", "逆極性")]:
+        for part in circuit["parts"]:
+            if part["kind"] == "led":
+                part["turn"] = 2 if name == "reverse" else 0
+            if part["kind"] == "resistor":
+                part["ohms"] = 100 if name == "power" else 470
+        if not page.locator("#storage").is_visible():
+            page.locator("#files").tap()
+        with page.expect_file_chooser() as chooser:
+            page.locator("#upload").tap()
+        chooser.value.set_files({"name": "sample.json", "mimeType": "application/json",
+                                 "buffer": json.dumps(circuit).encode()})
+        status = page.locator("footer output")
+        expect(status).to_contain_text(marker)
+        for w, h in [(1280, 800), (390, 844), (320, 700)]:
+            page.set_viewport_size({"width": w, "height": h})
+            assert status.evaluate("""o => {
+                const r = o.getBoundingClientRect();
+                return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
+                    && o.scrollWidth <= o.clientWidth && o.scrollHeight <= o.clientHeight
+                    && document.documentElement.scrollWidth <= innerWidth
+                    && (innerWidth > 390 || r.height > parseFloat(getComputedStyle(o).lineHeight));
+            }"""), (name, w)
+            if capture:
+                capture(name + "-" + str(w), w, h)
+
+
 def check(page, copy):
     with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
@@ -73,6 +106,7 @@ def check(page, copy):
     page.wait_for_url(copy.as_uri() + "#index")
     expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     assert len(page.context.pages) == 1
+    check_warnings(page)
 
 
 if __name__ == "__main__":

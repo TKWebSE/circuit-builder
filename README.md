@@ -250,7 +250,7 @@ GitHub Actions で Ubuntu と Windows の両方から `npm run test:ci` を実�
 
 逆極性で消灯しても安全とは判断できません。逆方向の電流を無視すると抵抗の電圧降下はほぼゼロで、LEDには約9 Vがかかり得ます。比較用の [WP3A8GD 第2頁](https://www.kingbrightusa.com/images/catalog/SPEC/WP3A8GD.pdf#page=2) の逆電圧絶対最大5 Vを超えます。降伏後の挙動は対象外です。
 
-順方向の20 mAは教材独自の警告境界です。抵抗の合計消費電力は P = 7 V × I。100 Ω 一つでは0.49 Wで、仮に定格0.25 Wなら超過します。個別の許容電力・温度・故障は判定しません。
+順方向の20 mAは教材独自の警告境界です。抵抗の合計消費電力は P = 7 V × I。100 Ω 一つでは0.49 Wで、仮に定格0.25 Wなら超過します。各抵抗の I²R を丸める前に仮の0.25 Wと比較し、超えた場合だけ警告します。合計電力は別に表示します。実際の許容電力・温度・故障は判定しません。
 
 合成回路で起動した Chromium の実画面（PC 1280×800、タッチ設定 390×844）。
 
@@ -289,3 +289,15 @@ GitHub Actions で Ubuntu と Windows の両方から `npm run test:ci` を実�
 ![機種比較の分解スライダーと注意書き PC 1280×800](docs/screenshots/limits.jpg)
 
 ![機種比較の分解スライダーと注意書き タッチ設定 390×844](docs/screenshots/limits-mobile.jpg)
+
+### 警告表示の実画面
+
+作業台から書き出した合成回路のJSONで、抵抗値またはLEDの向きだけを変えて再読込しました。Chromiumの390px幅・320px幅では、どちらの警告も2行に折り返されます。実機での表示は未確認です。
+
+![100 Ωの電力警告 PC](docs/screenshots/power-1280.jpg)
+![逆極性の警告 PC](docs/screenshots/reverse-1280.jpg)
+
+| 幅 | 100 Ω・抵抗の消費電力 | LEDの逆極性 |
+|---|---|---|
+|390px|![100 Ωの警告 390px](docs/screenshots/power-390.jpg)|![逆極性の警告 390px](docs/screenshots/reverse-390.jpg)|
+|320px|![100 Ωの警告 320px](docs/screenshots/power-320.jpg)|![逆極性の警告 320px](docs/screenshots/reverse-320.jpg)|

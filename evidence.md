@@ -18,4 +18,4 @@
 
 - 2026-12-29、初版 dd29996。Codex が作成し、別担当の Codex がコミット前の要旨を確認。同系統のAIによる確認です。
 - 同日、Claude が [#26 の dd29996](https://github.com/TKWebSE/circuit-builder/pull/26) を独立照合。重大な誤りなし、中2件・軽微4件。AN3407、大学掲載資料、Arduino本文は取得できず、PCB・記号・SP・DS・Switchの資料は未照合。実機、全図面、寸法・権利の監査、資格者確認なし。
-- 追補は #28 2606f08 に対する Codex の修正。Kingbright DSAH3027 Rev V.2 p.2 を再確認。逆電圧と抵抗の電力、警告境界、電源レール、対象外と分解注意、照合範囲の記載を更新。0.25 Wは比較のための仮定。Claudeの再照合待ちです。
+- 追補は #28 2606f08 に対する Codex の修正。Kingbright DSAH3027 Rev V.2 p.2 を再確認。逆電圧と抵抗の電力、警告境界、電源レール、対象外と分解注意、照合範囲の記載を更新。0.25 Wは比較のための仮定。[Claudeの再照合](https://github.com/TKWebSE/circuit-builder/pull/29#pullrequestreview-6554273164) で d0604bc の6点の反映を確認。重大な指摘なし。AN3407、大学掲載のGameBoy資料、Arduino本文は未照合。資格者・実機確認なし。今回の電力判定と狭幅表示の修正はその後の変更で、同レビューの対象外です。
