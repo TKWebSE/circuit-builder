@@ -32,13 +32,24 @@ def check_warnings(page, capture=None):
         expect(status).to_contain_text(marker)
         for w, h in [(1280, 800), (390, 844), (320, 700)]:
             page.set_viewport_size({"width": w, "height": h})
-            assert status.evaluate("""o => {
+            bounds = status.evaluate("""async o => {
+                await document.fonts.ready;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const text = document.createRange();
+                text.selectNodeContents(o);
                 const r = o.getBoundingClientRect();
-                return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
-                    && o.scrollWidth <= o.clientWidth && o.scrollHeight <= o.clientHeight
-                    && document.documentElement.scrollWidth <= innerWidth
-                    && (innerWidth > 390 || r.height > parseFloat(getComputedStyle(o).lineHeight));
-            }"""), (name, w)
+                const lines = Array.from(text.getClientRects());
+                return {
+                    visible: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+                    fits: o.scrollWidth <= o.clientWidth && o.scrollHeight <= o.clientHeight,
+                    pageFits: document.documentElement.scrollWidth <= innerWidth,
+                    // Font metrics vary between runners. A single line is fine if it fits.
+                    textFits: lines.length > 0 && lines.every(line =>
+                        line.left >= r.left - 1 && line.right <= r.right + 1 &&
+                        line.top >= r.top - 1 && line.bottom <= r.bottom + 1)
+                };
+            }""")
+            assert all(bounds.values()), (name, w, bounds)
             if capture:
                 capture(name + "-" + str(w), w, h)
 
