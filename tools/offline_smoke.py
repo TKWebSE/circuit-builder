@@ -10,6 +10,50 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_warnings(page, capture=None):
+    import json
+    page.locator("#files").tap()
+    with page.expect_download() as saved:
+        page.locator("#download").tap()
+    circuit = json.loads(saved.value.path().read_text(encoding="utf-8"))
+    for name, marker in [("power", "0.25 W超過"), ("reverse", "逆極性")]:
+        for part in circuit["parts"]:
+            if part["kind"] == "led":
+                part["turn"] = 2 if name == "reverse" else 0
+            if part["kind"] == "resistor":
+                part["ohms"] = 100 if name == "power" else 470
+        if not page.locator("#storage").is_visible():
+            page.locator("#files").tap()
+        with page.expect_file_chooser() as chooser:
+            page.locator("#upload").tap()
+        chooser.value.set_files({"name": "sample.json", "mimeType": "application/json",
+                                 "buffer": json.dumps(circuit).encode()})
+        status = page.locator("footer output")
+        expect(status).to_contain_text(marker)
+        for w, h in [(1280, 800), (390, 844), (320, 700)]:
+            page.set_viewport_size({"width": w, "height": h})
+            bounds = status.evaluate("""async o => {
+                await document.fonts.ready;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const text = document.createRange();
+                text.selectNodeContents(o);
+                const r = o.getBoundingClientRect();
+                const lines = Array.from(text.getClientRects());
+                return {
+                    visible: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+                    fits: o.scrollWidth <= o.clientWidth && o.scrollHeight <= o.clientHeight,
+                    pageFits: document.documentElement.scrollWidth <= innerWidth,
+                    // Font metrics vary between runners. A single line is fine if it fits.
+                    textFits: lines.length > 0 && lines.every(line =>
+                        line.left >= r.left - 1 && line.right <= r.right + 1 &&
+                        line.top >= r.top - 1 && line.bottom <= r.bottom + 1)
+                };
+            }""")
+            assert all(bounds.values()), (name, w, bounds)
+            if capture:
+                capture(name + "-" + str(w), w, h)
+
+
 def check(page, copy):
     with ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler) as server:
         Thread(target=server.serve_forever, daemon=True).start()
@@ -73,6 +117,7 @@ def check(page, copy):
     page.wait_for_url(copy.as_uri() + "#index")
     expect(page.locator("footer output")).to_contain_text("14.9 mA", timeout=30000)
     assert len(page.context.pages) == 1
+    check_warnings(page)
 
 
 if __name__ == "__main__":

@@ -96,3 +96,39 @@ test("dangling jumpers on observation terminals are not loads", () => {
     }
   }
 });
+
+test("distinguish reverse limit, model warning and total resistor power",()=>{
+  const d=sample();
+  for(const [ohms,power] of [[100,"0.49"],[330,"0.15"],[470,"0.10"],[1000,"0.05"]]){
+    d.parts[2].ohms=ohms;
+    const {message}=solve(d);
+    assert.ok(message.includes(power+" W"));
+    assert.equal(message.includes("警告境界"),ohms<350);
+    assert.equal(message.includes("0.25 W超過"),ohms===100);
+  }
+  d.parts[3].turn=2;
+  assert.match(solve(d).message,/逆極性.*9 V.*絶対最大5 V/);
+});
+
+test("compare unrounded watts per active resistor, including future values", () => {
+  // Synthetic values exercise solve directly without expanding the import allowlist.
+  function exceeds(first, second) {
+    const d = sample();
+    d.parts[2].ohms = first;
+    if (second !== undefined) {
+      d.parts.push({...part("resistor", 0), ohms: second});
+      d.wires.splice(2, 1, [13, 0], [1, 14]);
+    }
+    const state = solve(d);
+    assert.ok(state.lit);
+    return state.message.includes("0.25 W超過");
+  }
+  assert.equal(exceeds(150), true);
+  assert.equal(exceeds(195), true);
+  assert.equal(exceeds(196), false); // 49 / 196 = 0.25 exactly
+  assert.equal(exceeds(197), false);
+  assert.equal(exceeds(100, 100), false);
+  assert.equal(exceeds(75, 75), false); // total > 0.25, neither alone exceeds it
+  assert.equal(exceeds(14, 84), true);
+  assert.equal(exceeds(49, 49), false); // 0.25 each
+});

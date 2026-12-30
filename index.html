@@ -138,6 +138,8 @@
       }
     }
   button,select{min-width:44px;min-height:44px}
+    footer output{min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.55}
+    footer{flex-shrink:0}
     output.fault{color:#ffaaa5;font-weight:bold}
     @media(max-width:450px){section{max-height:150px;overflow:auto}#view{white-space:nowrap}}
   #book{width:min(520px,96vw);line-height:1.55}
@@ -292,7 +294,7 @@
       ドラッグで回転、右ドラッグで移動、ホイール・2本指で拡大移動。Esc で解除。
     </p>
     <small
-      >仮想直列モデル限定。電池 9 V、LED 2 V・上限 20 mA、電流 = 7 V ÷
+      >仮想直列モデル限定。電池 9 V、LED 2 V・警告境界 20 mA、電流 = 7 V ÷
       合成抵抗。実物の端子や性能、安全性を保証しません。<a
         href="assets/parts/manifest.json"
         >素材・出典</a
