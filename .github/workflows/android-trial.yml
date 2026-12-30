@@ -1,0 +1,128 @@
+name: CircuitBuilder trial
+on:
+  pull_request:
+    paths: ['android-trial/**', '.github/workflows/android-trial.yml', '*.js', '*.html', '*.css', 'assets/**', 'tools/**', 'package*.json']
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+      - run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          npm ci --ignore-scripts
+          npm run test:ci
+          bash android-trial/build-trial.sh
+          # Synthetic negative control only. Never a production pin or approval.
+          echo '{"trialPackage":"io.github.tkwebse.circuitbuilder.trial","releasePackage":"io.github.tkwebse.circuitbuilder","releaseCertificate":"0000000000000000000000000000000000000000000000000000000000000000"}' > "$RUNNER_TEMP/test-identity.json"
+      - uses: TKWebSE/DeployDock@80aa01557404ed36aa1b9f9cdba100a32f72efd3
+        with:
+          apk: CircuitBuilder-0.1.0-trial.apk
+          channel: trial
+          variant: trialDebug
+          identity: ${{ runner.temp }}/test-identity.json
+          output: ${{ runner.temp }}/trial-evidence.json
+      - name: Validate trial record
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          r = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / 'trial-evidence.json').read_bytes())
+          data = pathlib.Path("CircuitBuilder-0.1.0-trial.apk").read_bytes()
+          assert r["commit"] == os.environ["GITHUB_SHA"]
+          assert r["channel"] == "trial" and r["debuggable"] is True
+          assert r["versionCode"] == 1 and r["versionName"] == "0.1.0-trial"
+          assert r["size"] == len(data) and r["sha256"] == hashlib.sha256(data).hexdigest()
+          print(json.dumps(r))
+          PY
+      - name: Encrypt one trial for private verification
+        run: |
+          cat > "$RUNNER_TEMP/recipient.pem" <<'EOF'
+          -----BEGIN CERTIFICATE-----
+          MIIEETCCAnmgAwIBAgIULWMsJHlJA1Wns7FAn47fPRgA1DQwDQYJKoZIhvcNAQEL
+          BQAwGDEWMBQGA1UEAwwNVHJpYWxUcmFuc2ZlcjAeFw0yNjEyMzAyMjMxMDhaFw0y
+          NzAxMDEyMjMxMDhaMBgxFjAUBgNVBAMMDVRyaWFsVHJhbnNmZXIwggGiMA0GCSqG
+          SIb3DQEBAQUAA4IBjwAwggGKAoIBgQC7Hem0s++6EZFJMmu+2yYmuhy9sbUeFym2
+          /NIHWOorfRYJRbd4npVi6yGwQCCRYVlVw4BjNyKtXtATUNR4W0jmBuLAWWwsDXwr
+          Xv+e5JtPWYB4TeI6uPqvWTgi/9QN5H2t61uqkrRM/1gIJmxuMdbsM/Ezo/6f6FuY
+          cp6n9PGm6W41Dh7wv77SXtVYPYLSpeVuI7Q/wPbWkLQK3+meCQYNN3sOVAD1czow
+          qokvk7+++MKdlBgIpbHjIuG72Us5gSgzcEse7VpxTqAylsy+JcpP3JhZA/4eJhbt
+          eQOJTiZ4wS7mBJUwEn2+xnN4E+eb+bd2qh5MxbXhe/vyFq4xS0YhGNNzZ3tekh9P
+          XnAakCkgyxD7zmv8L4cZGbn5UdfClH7ZNySt9KcqdMqDIV0qbE09XaSYmIrY8DOf
+          jHuC9tVIhv4D3xfyGSgeIWefy0uSOTGTlgwXNh00F3r+T8Cg6zBwmJDZPZVzdtnP
+          F4+f4PcnAIdN7MRIZ/OcAD17Ph/WNK8CAwEAAaNTMFEwHQYDVR0OBBYEFHYHHyOt
+          m/UuIXVqc+zIIMZHdilSMB8GA1UdIwQYMBaAFHYHHyOtm/UuIXVqc+zIIMZHdilS
+          MA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGBACr30jARs40AO0Uk
+          g0hnmD6uAZxQjgdVMETCUbvKJOl1Nz7tnhDOn926YlyyzjoVDoisGGrwQMzWdNJo
+          pFKU7uZFNYx3e7UZdoj3Ht2CUBoUy8ws0oQ2aF0EUkPdZRecQg4saWVmXSS/bAeK
+          MplVBSXi7kvPrlfU8Chz23Q81joJaMID3LpQGbQ67Zn+lRiz9TSIH1smZP2RKXrO
+          vaydvajALkcEH01gOxGcQiKouZLax0SkYfXuf+nOSVxgjBstm+y6JxT2Nn/Uek3R
+          WvDLWwO5B32GjIHVq1kd0gG9UW5PgNFzbOof2mQuMIcprVY+NZTyUst4VNRK64Li
+          v0heiCx7xxO60QiWO3uFocNZhs9I3o4r3XRmQ4lovEWicF+iR8+Iquw+YOxeIaad
+          J0GiMQHz+aSt0OeSxpHiDiJf0IhGih/Dtj7LeGYVc6ot5826MnrgpV2XY107qix2
+          2F2WNZbex5yUWWtPeCLBBSZHZ7fIh+yjbY09LFE+7KsrZ9J53Q==
+          -----END CERTIFICATE-----
+          EOF
+          openssl cms -encrypt -binary -aes256 -in CircuitBuilder-0.1.0-trial.apk -outform DER -out trial.cms "$RUNNER_TEMP/recipient.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-trial
+          path: trial.cms
+          retention-days: 1
+      - name: Test on disposable Android 15 emulator
+        timeout-minutes: 10
+        run: |
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          runner=()
+          if ! test -w /dev/kvm; then runner=(sudo -n runuser -u "$USER" -g "$(stat -c %G /dev/kvm)" -- env "ANDROID_HOME=$ANDROID_HOME" "ANDROID_SDK_ROOT=$ANDROID_HOME" "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" "HOME=$HOME" "PATH=$PATH"); fi
+          image="system-images;android-35;default;x86_64"
+          sdkmanager --list > "$RUNNER_TEMP/images"
+          if ! grep -Fq "$image" "$RUNNER_TEMP/images"; then image="system-images;android-35;google_apis;x86_64"; fi
+          sdkmanager "emulator" "$image"
+          echo no | avdmanager create avd -d pixel_4 -n trial -k "$image"
+          test -f "$ANDROID_AVD_HOME/trial.ini"
+          "${runner[@]}" "$ANDROID_HOME/emulator/emulator" -avd trial -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
+          pid=$!
+          trap 'tail -60 /tmp/avd.log' ERR
+          adb start-server
+          for attempt in {1..60}; do
+            kill -0 "$pid"
+            if adb get-state 2>/dev/null | grep -q device; then break; fi
+            sleep 2
+          done
+          timeout 30 adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          adb shell input keyevent 82
+          adb shell wm size 720x1520
+          adb shell wm density 280
+          sleep 25
+          adb install CircuitBuilder-0.1.0-trial.apk
+          adb shell am start -W -n io.github.tkwebse.circuitbuilder.trial/.MainActivity
+          python3 android-trial/trial-smoke.py || { adb logcat -d -s chromium:E AndroidRuntime:E | tail -30; exit 1; }
+          adb emu kill
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('home.png') != ''
+        with:
+          name: trial-screens
+          path: |
+            home.png
+            practice.png
+            edit.png
+            resume.png
+            bench.png
+            saved.png
+            reopened.png
+            backup.png
+            picker.png
+            files.png
+            confirm.png
+            restored.png
+          retention-days: 1
