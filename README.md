@@ -1,4 +1,4 @@
-# Circuit Builder（サーキット・ビルダー）
+# ![青いICチップとシアンの稲妻](assets/icons/icon-32.png) Circuit Builder（サーキット・ビルダー）
 
 **電子部品を立体的に理解し、回路を組み立てながら学ぶ電子工作・電気回路学習アプリ。**
 
@@ -301,3 +301,15 @@ GitHub Actions で Ubuntu と Windows の両方から `npm run test:ci` を実�
 |---|---|---|
 |390px|![100 Ωの警告 390px](docs/screenshots/power-390.jpg)|![逆極性の警告 390px](docs/screenshots/reverse-390.jpg)|
 |320px|![100 Ωの警告 320px](docs/screenshots/power-320.jpg)|![逆極性の警告 320px](docs/screenshots/reverse-320.jpg)|
+
+### アプリアイコンと作業台
+
+採用済みの原版（460×460）から、描き直しや切り抜きをせずに変換しました。ブラウザのタブと作業台のヘッダーに32px、ホーム画面用に180px、Webアプリマニフェストに192pxと512pxを指定しています。Windows用の [ICO](favicon.ico) には16・32・48・256pxを収録しました。
+
+単体HTMLにはタブ・ヘッダー・タッチアイコンを埋め込み、画像ファイルを別途置かずに開けます。ブラウザでの起動方法は従来どおりです。ショートカットの表示はOSとブラウザに依存します。
+
+Chromiumで合成回路を表示した実画面です。スマホ幅はタッチ設定で通信を切って確認しました。WindowsのショートカットやAndroid・iOS実機のホーム画面は未確認です。
+
+![PC版作業台の左上に採用アイコンを表示（1280×800）](docs/screenshots/icon-pc.jpg)
+
+![単体HTML版作業台のヘッダーに同じアイコンを表示（390×844）](docs/screenshots/icon-mobile.jpg)

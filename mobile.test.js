@@ -40,3 +40,20 @@ test("portable build contains the evidence ledger", () => {
   const { imports } = JSON.parse(generated.split('<script type="importmap">')[1].split('</script>')[0]);
   assert.equal(Buffer.from(imports.sources.split(",")[1],"base64").toString(),readFileSync("sources.js","utf8").replace(/\r\n/g,"\n"));
 });
+
+test("approved icons are available from the web and embedded offline", () => {
+  const read = size => readFileSync("assets/icons/icon-" + size + ".png");
+  const manifest = JSON.parse(readFileSync("app.webmanifest", "utf8"));
+  for (const size of [32, 180, 192, 512]) {
+    const png = read(size);
+    assert.equal(png.readUInt32BE(16), size);
+    assert.equal(png.readUInt32BE(20), size);
+    if (size >= 192) {
+      assert.ok(manifest.icons.some(icon => icon.sizes === size + "x" + size &&
+        icon.src === "assets/icons/icon-" + size + ".png"));
+    } else {
+      assert.ok(generated.includes("data:image/png;base64," + png.toString("base64")));
+    }
+  }
+  assert.doesNotMatch(generated, /assets\/icons\/|app\.webmanifest|favicon\.ico/);
+});
