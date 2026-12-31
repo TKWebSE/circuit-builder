@@ -53,9 +53,19 @@ for directory, manifest in [("parts", "manifest.json"), ("sin1", "catalog.json")
         mime = "application/json" if path.suffix == ".json" else "model/gltf-binary"
         resources[path.as_posix()] = "data:" + mime + ";base64," + encode(path.read_bytes())
 
+# Embed shared icons once. Local files have no hosted manifest or sibling assets.
+def png(size):
+    return "data:image/png;base64," + encode(Path(f"assets/icons/icon-{size}.png").read_bytes())
+
+
+favicon = png(32)
+icons = (f'<link rel="icon" type="image/png" sizes="32x32" href="{favicon}">'
+         f'<link rel="apple-touch-icon" href="{png(180)}">')
 pages = {}
 for name in ("index", "controller", "systems", "cartridge", "handheld", "catalog"):
     html = read(name + ".html").split('<script type="importmap">')[0]
+    html = re.sub(r'<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>', '', html)
+    html = html.replace('src="assets/icons/icon-32.png"', f'src="{favicon}"')
     html = re.sub(r'<link rel="stylesheet" href="lesson.css"\s*/?>',
                   lambda _: '<style>' + read("lesson.css") + '</style>', html)
     html = html.replace('href="./"', 'href="#index"')
@@ -84,7 +94,7 @@ if (page !== "credits") {
   document.write('<script type="module">import "' + entry + '"<\\/script>');
 }
 """
-OUTPUT.write_text('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">' +
+OUTPUT.write_text('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + icons + '<script type="importmap">' +
                   json.dumps({"imports": imports}) + '</script><script>const [pages,assets]=' +
                   payload + ';' + boot + '</script>', encoding="utf-8")
 print(OUTPUT, OUTPUT.stat().st_size, "bytes")
